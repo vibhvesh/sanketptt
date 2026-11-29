@@ -1,3 +1,10 @@
+.fl-buy { display: grid; gap: 16px; max-width: 720px; }
+.fl-buy fieldset { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: grid; gap: 8px; }
+.fl-buy label { font-weight: 650; }
+.fl-buy input, .fl-buy textarea { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font: inherit; }
+.fl-buy input[type="radio"] { width: auto; min-height: 0; margin-right: 8px; }
+.fl-buy #summary .amt { font-family: var(--display); font-size: 36px; margin: 8px 0; }
+.fl-buy pre { white-space: pre-wrap; font: 13px/1.45 ui-monospace, monospace; }
 .fl-compare article { min-height: 100%; }
 .fl-gallery figure { margin: 0; }
 .fl-gallery figcaption { margin-top: 8px; color: var(--muted); font-size: 13px; }

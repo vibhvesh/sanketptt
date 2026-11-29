@@ -26,10 +26,11 @@
 <header class="fl-header"><div class="fl-wrap fl-nav">
 <a class="fl-brand" href="./"><img src="sanket-mark.svg" alt="" width="36" height="36"><span>Sanket <b>PTT</b><small>Canberra Vision</small></span></a>
 <nav class="fl-links" id="fl-nav" aria-label="Primary">
-<a href="demo/">Demo</a>
-<a href="applications/">Applications</a>
-<a href="use-cases/">Use cases</a>
+<a href="./">Home</a>
 <a href="pricing/">Pricing</a>
+<a href="demo/">Demo</a>
+<a href="use-cases/">Use cases</a>
+<a href="buy/">Buy</a>
 <a href="#contact">Contact</a>
 </nav>
 <div class="fl-end">
@@ -39,66 +40,77 @@
 </div>
 </div></header>
 <main>
-<section class="fl-hero-stage">
-<img class="bg" src="assets/img/hero-main-1280.webp" srcset="assets/img/hero-main-640.webp 640w, assets/img/hero-main-1280.webp 1280w" sizes="100vw" alt="Field team using radios at dusk" width="1280" height="720">
-<div class="fl-wrap">
+<section class="fl-hero-net">
+<div class="fl-wrap fl-hero-split">
+<div>
 <p class="fl-kicker">Push-to-talk · Vadodara</p>
 <h1>Press a button. Talk instantly.</h1>
-<p class="fl-lead">Sanket is a channel radio in the browser. Hold to talk, release to listen. Start on a cloud line, or keep the server where you are.</p>
+<p class="fl-lead">A channel radio in the browser. Hold to talk. Release to listen.</p>
 <div class="fl-actions">
 <a class="fl-btn solid" href="demo/">Try the free radio demo</a>
 <a class="fl-btn" href="pricing/">See pricing</a>
-<a class="fl-btn" href="#contact">Talk to sales</a>
+<a class="fl-btn" href="buy/?plan=cloud&lines=10">Buy Cloud</a>
 </div>
+</div>
+<div class="net-stage" id="heroNetwork"></div>
 </div>
 </section>
 <section class="fl-section"><div class="fl-wrap">
-<div class="fl-steps" data-reveal>
+<div class="fl-steps cols-3">
 <article class="fl-step"><b>~1 sec</b><p>to talk once you are on the channel</p></article>
 <article class="fl-step"><b>₹450</b><p>per line, per month, on Cloud</p></article>
-<article class="fl-step"><b>3 languages</b><p>Gujarati, Hindi, and English in Transcribe</p></article>
-<article class="fl-step"><b>3 ways to run it</b><p>Cloud, dedicated hardware, or a local server</p></article>
+<article class="fl-step"><b>3 ways</b><p>Cloud, dedicated hardware, or a local server</p></article>
 </div>
 </div></section>
-<section class="fl-section" data-reveal><div class="fl-wrap fl-split">
-<img src="assets/img/feature-transcription-1152.webp" srcset="assets/img/feature-transcription-640.webp 640w, assets/img/feature-transcription-1152.webp 1152w" sizes="(max-width: 800px) 100vw, 540px" alt="A dispatcher reading a live transcript beside a radio" width="1152" height="864" loading="lazy">
-<div>
-<p class="fl-kicker">The product</p>
-<h2>A radio, a record, and the words.</h2>
-<p class="fl-lead">Cloud keeps the latest hour of audio, then older audio rolls off. Transcribe turns speech into text and can flag words already in the client, including mayday, sos, and emergency. GPS share in PTT 2 is optional and stops when you untick it.</p>
-<p><a class="fl-btn" href="applications/">See the applications</a></p>
-</div>
-</div></section>
-<section class="fl-section" data-reveal><div class="fl-wrap">
-<p class="fl-kicker">Why teams choose Sanket</p>
-<h2>The price is on the page.</h2>
+<section class="fl-section"><div class="fl-wrap">
+<p class="fl-kicker">Plans</p>
+<h2>Three ways to run it.</h2>
 <div class="fl-compare">
-<article class="fl-card"><h3>Cloud</h3><p>₹450 per line per month. Unlimited live push-to-talk. The latest 1 hour of recordings is kept. No server to buy. 10% off 25+ lines, 15% off 100+, two months free on annual billing.</p></article>
-<article class="fl-card"><h3>Dedicated</h3><p>₹5.66 lakh one-time for 100 lines. No recurring licence fee. Priority support and updates are ₹100 per user per month.</p></article>
-<article class="fl-card"><h3>Local</h3><p>Local 20 is ₹35,000 a year for 20 channels. Local 50 is ₹55,000 one-time. Enterprise 200 starts at ₹5,50,000 for a self-hosted GPU transcription server.</p></article>
+<article class="fl-card"><h3>Cloud</h3><p>₹450 per line per month. Unlimited live push-to-talk. The latest 1 hour of recordings is kept. No server to buy. 10% off 25+ lines, 15% off 100+, two months free on annual billing.</p><p><a href="buy/?plan=cloud&lines=10">Buy Cloud</a></p></article>
+<article class="fl-card"><h3>Dedicated</h3><p>₹5.66 lakh one-time for 100 lines. No recurring licence fee. Priority support and updates are ₹100 per user per month.</p><p><a href="#contact">Talk to sales</a></p></article>
+<article class="fl-card"><h3>Local</h3><p>Local 20 is ₹35,000 a year for 20 channels. Local 50 is ₹55,000 one-time. Enterprise 200 starts at ₹5,50,000 for a self-hosted GPU transcription server.</p><p><a href="buy/?plan=local20">Buy Local 20</a> · <a href="buy/?plan=local50">Local 50</a></p></article>
 </div>
-<p class="fl-fine">From ₹450 a line. Typical global push-to-talk apps are about $6–$15 per user. <a href="pricing/">Full pricing</a></p>
+<p class="fl-fine"><a href="pricing/">Full pricing</a> · <a href="buy/?plan=cloud&lines=10">Buy Cloud</a></p>
 </div></section>
-<section class="fl-section" data-reveal><div class="fl-wrap">
+<section class="fl-section"><div class="fl-wrap">
 <p class="fl-kicker">How it works</p>
-<h2>Four steps. Then you are on the air.</h2>
-<div class="fl-steps">
-<article class="fl-step"><strong>1</strong><h3>Open a channel</h3><p>A free link, or a sign-in that shows only your organisation’s channels.</p></article>
-<article class="fl-step"><strong>2</strong><h3>Hold to talk</h3><p>Release to listen. The floor is the same for everyone on that link.</p></article>
-<article class="fl-step"><strong>3</strong><h3>Read it back</h3><p>Transcribe writes the words. Local Whisper is the fallback where that client already has it.</p></article>
-<article class="fl-step"><strong>4</strong><h3>Keep what you must</h3><p>Cloud keeps the latest hour. Dedicated and local plans store audio on your hardware.</p></article>
+<h2>Three steps.</h2>
+<div class="fl-steps cols-3">
+<article class="fl-step"><strong>1</strong><h3>Open a channel</h3><p>A free link, or your own signed-in channels.</p></article>
+<article class="fl-step"><strong>2</strong><h3>Hold to talk</h3><p>Release to listen. Same floor for everyone on the link.</p></article>
+<article class="fl-step"><strong>3</strong><h3>Keep the hour</h3><p>Cloud keeps the latest hour. Older audio rolls off.</p></article>
 </div>
 </div></section>
-<section class="fl-section" data-reveal><div class="fl-wrap">
-<p class="fl-kicker">In the field</p>
-<h2>Dispatch, a local server, a crew.</h2>
-<div class="fl-gallery">
-<figure><img src="assets/img/gallery-dispatch-1280.webp" srcset="assets/img/gallery-dispatch-640.webp 640w, assets/img/gallery-dispatch-1280.webp 1280w" sizes="(max-width: 800px) 100vw, 680px" alt="Operators in a dispatch room" width="1280" height="720" loading="lazy"><figcaption>A control room for the people who stay on the channel.</figcaption></figure>
-<div>
-<figure><img src="assets/img/gallery-local-server-1152.webp" srcset="assets/img/gallery-local-server-640.webp 640w, assets/img/gallery-local-server-1152.webp 1152w" sizes="(max-width: 800px) 100vw, 420px" alt="A local server rack for an on-site Sanket deployment" width="1152" height="864" loading="lazy"><figcaption>Local and dedicated plans keep the server with you.</figcaption></figure>
-<figure><img src="assets/img/gallery-field-team-1152.webp" srcset="assets/img/gallery-field-team-640.webp 640w, assets/img/gallery-field-team-1152.webp 1152w" sizes="(max-width: 800px) 100vw, 420px" alt="A field team carrying radios" width="1152" height="864" loading="lazy"><figcaption>The same link works on a phone over 4G or Wi-Fi.</figcaption></figure>
+<section class="fl-section"><div class="fl-wrap">
+<p class="fl-kicker">What you get</p>
+<h2>What is included.</h2>
+<div class="fl-cards">
+<article class="fl-card"><svg class="fl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><h3>Live PTT</h3><p>Hold the button. Talk. About a second once you are on the channel.</p></article>
+<article class="fl-card"><svg class="fl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><h3>Transcription</h3><p>Gujarati, Hindi, and English in the Transcribe client.</p></article>
+<article class="fl-card"><svg class="fl-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 8v5l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><h3>Recordings</h3><p>Cloud keeps the latest 1 hour. Then older audio rolls off.</p></article>
+<article class="fl-card"><svg class="fl-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V8l7-4 7 4v8l-7 4-7-4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><h3>Cloud or local</h3><p>Hosted line, or a server you keep.</p></article>
+<article class="fl-card"><svg class="fl-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M11 18h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><h3>Phone, browser, hardware</h3><p>No store install. Hardware plans if you want the box on site.</p></article>
+<article class="fl-card"><svg class="fl-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="9" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.5 18c.6-2.2 2-3.4 3.5-3.4S11 15.8 11.6 18M12.4 18c.6-2.2 2-3.4 3.5-3.4s2.9 1.2 3.6 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><h3>Channels</h3><p>One link, one floor. Free rooms stay public.</p></article>
 </div>
+</div></section>
+<section class="fl-section"><div class="fl-wrap">
+<p class="fl-kicker">Use cases</p>
+<h2>Pick the job.</h2>
+<div class="fl-shots">
+<article class="fl-shot"><img src="assets/img/uc-security-1280.webp" srcset="assets/img/uc-security-640.webp 640w, assets/img/uc-security-1280.webp 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Security guard at night with a radio handset" width="1280" height="720" loading="lazy"><div><h3>Security</h3><a href="use-cases/">Use cases</a></div></article>
+<article class="fl-shot"><img src="assets/img/uc-logistics-1280.webp" srcset="assets/img/uc-logistics-640.webp 640w, assets/img/uc-logistics-1280.webp 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Truck driver using push-to-talk on a phone" width="1280" height="720" loading="lazy"><div><h3>Logistics</h3><a href="use-cases/">Use cases</a></div></article>
+<article class="fl-shot"><img src="assets/img/uc-events-1280.webp" srcset="assets/img/uc-events-640.webp 640w, assets/img/uc-events-1280.webp 1280w" sizes="(max-width: 700px) 100vw, 360px" alt="Event crew with a walkie-talkie at a concert" width="1280" height="720" loading="lazy"><div><h3>Events</h3><a href="use-cases/">Use cases</a></div></article>
 </div>
+</div></section>
+<section class="fl-section"><div class="fl-wrap">
+<p class="fl-kicker">Questions</p>
+<h2>Short answers.</h2>
+<div class="fl-cards">
+<article class="fl-card"><h3>What is included in Cloud?</h3><p>₹450 per line per month. Unlimited live push-to-talk. The latest 1 hour of recordings is kept.</p></article>
+<article class="fl-card"><h3>Is the demo private?</h3><p>No. Virtual is a shared public channel. Do not send private information.</p></article>
+<article class="fl-card"><h3>Can I pay on the site?</h3><p>Not yet. Buy totals the price and asks for an invoice. Online payment is coming soon.</p></article>
+</div>
+<p class="fl-actions"><a class="fl-btn solid" href="demo/">Try the free radio</a><a class="fl-btn" href="buy/?plan=cloud&lines=10">Buy Cloud</a><a class="fl-btn" href="#contact">Talk to sales</a></p>
 </div></section>
 <section class="fl-section" id="live-demo"><div class="fl-wrap">
 <p class="fl-kicker">Live</p>
@@ -134,12 +146,12 @@
 </main>
 <footer class="fl-wrap fl-foot">
 <div><b>Sanket</b><p>Canberra Vision AI Systems<br>713 Samanvay Silver, Akota, Vadodara</p></div>
-<ul><li><a href="demo/">Demo</a></li><li><a href="pricing/">Pricing</a></li><li><a href="applications/">Applications</a></li><li><a href="use-cases/">Use cases</a></li><li><a href="ptt2/?free=1&ch=virtual">Free Virtual radio</a></li><li><a href="radio/">Channel login</a></li></ul>
+<ul><li><a href="pricing/">Pricing</a></li><li><a href="buy/">Buy</a></li><li><a href="demo/">Demo</a></li><li><a href="use-cases/">Use cases</a></li><li><a href="applications/">Applications</a></li><li><a href="industries/security.html">Security</a></li><li><a href="industries/logistics.html">Logistics</a></li><li><a href="industries/events.html">Events</a></li><li><a href="industries/government.html">Government</a></li><li><a href="industries/industry.html">Factories</a></li><li><a href="industries/developers.html">Developers</a></li><li><a href="radio/">Channel login</a></li></ul>
 <ul><li><a href="mailto:akshatsingh@canberravision.com">akshatsingh@canberravision.com</a></li><li><a href="mailto:akshat@sanketptt.com">akshat@sanketptt.com</a></li><li><a href="tel:+919998299023">+91 99982 99023</a></li><li>© <span id="year"></span></li></ul>
 </footer>
 <script>document.getElementById("year").textContent=new Date().getFullYear();</script>
 <script src="assets/frontline/site.js"></script>
-<script src="assets/frontline/reveal.js"></script>
+<script src="assets/js/hero-network.js"></script>
 <script src="assets/theme.js"></script>
 <script type="module" src="ptt/apply.js"></script>
 </body>
