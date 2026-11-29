@@ -1,7 +1,7 @@
-import { quote } from "./cart.js";
+import { selection } from "./cart.js";
 
 export function orderFromForm(fields) {
-  const priced = quote({
+  const choice = selection({
     plan: fields.plan,
     lines: fields.lines,
     billing: fields.billing,
@@ -9,7 +9,7 @@ export function orderFromForm(fields) {
   return {
     id: "SK-" + Date.now().toString(36).toUpperCase(),
     createdAt: new Date().toISOString(),
-    priced,
+    choice,
     customer: {
       name: String(fields.name || "").trim(),
       company: String(fields.company || "").trim(),
@@ -22,21 +22,26 @@ export function orderFromForm(fields) {
 }
 
 export function orderText(order) {
-  const q = order.priced;
-  const lines = [
-    "Sanket order " + order.id,
-    "Plan: " + (q.ok ? q.plan.name : q.error),
-  ];
-  if (q.ok && q.lines) lines.push("Lines: " + q.lines);
-  if (q.ok) {
-    lines.push("Billing: " + q.billing);
-    if (q.volumeOff) lines.push("Volume discount: " + Math.round(q.volumeOff * 100) + "%");
-    if (q.billing === "annual") lines.push("Annual: 2 months free (10 months charged)");
-    lines.push("Subtotal: INR " + q.subtotal);
-    lines.push(q.taxNote);
+  const choice = order.choice;
+  const lines = ["Sanket quote " + order.id];
+  if (!choice.ok) {
+    lines.push(choice.error);
+  } else {
+    lines.push("Plan: " + choice.plan.name);
+    lines.push("Lines or users: " + choice.lines);
+    lines.push("Billing preference: " + choice.billing);
   }
   const c = order.customer;
-  lines.push("", "Name: " + c.name, "Company: " + c.company, "Email: " + c.email, "Phone: " + c.phone, "GSTIN: " + (c.gstin || "—"), "Address: " + c.address);
-  lines.push("", "Online payment is not switched on. Please invoice this order.");
+  lines.push(
+    "",
+    "Name: " + c.name,
+    "Company: " + c.company,
+    "Email: " + c.email,
+    "Phone: " + c.phone,
+    "GSTIN: " + (c.gstin || "—"),
+    "Address: " + c.address,
+    "",
+    "Please send a quote. This request does not include a price.",
+  );
   return lines.join("\n");
 }

@@ -23,4 +23,4 @@ Two families: Fraunces for headlines, Manrope for interface text, both from Goog
 
 ## What we will not invent
 
-No customer counts, no quotes, no new prices. The only numbers on the site are the ones already published: ₹450 per line, the volume terms, the hardware prices, about one second to talk, 4G and Wi-Fi, and Gujarati, Hindi, and English.
+No customer counts and no published prices. The numbers that stay are about one second to talk, the latest hour of recordings, 4G and Wi-Fi, and Gujarati, Hindi, and English.

@@ -1,6 +1,6 @@
 # Sanket website content inventory
 
-Preview publishes `website/` from `dev` to `https://sanketptt.com/preview/`. Production (`main`) is a separate deploy. This list is the source for the frontline rebuild: routes stay, prices stay, and the functional clients stay.
+Preview publishes `website/` from `dev` to `https://sanketptt.com/preview/`. Production (`main`) is a separate deploy. Routes stay. Prices are not published on the preview. The functional clients stay.
 
 Contact on every public page: Akshat Singh, akshatsingh@canberravision.com, akshat@sanketptt.com, +91 99982 99023, Canberra Vision, 713 Samanvay Silver, Akota, Vadodara, Gujarat, India.
 
@@ -8,17 +8,17 @@ Contact on every public page: Akshat Singh, akshatsingh@canberravision.com, aksh
 
 | Offering | Route | What it does | Price / CTA | Must keep working |
 | --- | --- | --- | --- | --- |
-| Sanket Cloud line | `/` `#pricing` | Hosted push-to-talk line. Unlimited live PTT. Latest 1 hour of recordings kept; older audio rolls off. | ₹450 per line / month. CTA: Choose Cloud. | Pricing copy. Contact mailto draft. |
+| Sanket Cloud | `/pricing/` | Hosted push-to-talk. Unlimited live PTT. Latest 1 hour of recordings kept; older audio rolls off. | Quote on request. | Not published on the site. |
 | Transcription client | `/transcribe/` | Gujarati, Hindi and English speech-to-text in the app. The per-minute add-on price is no longer published. | Open Transcribe. | `POST https://stlu-001.sanketptt.com/api/transcribe` (raw audio/wav, `X-Sanket-Language`, `X-Sanket-Translate`). Local Whisper fallback where the client already has it. |
 | Sanket SDR | `/pricing/`, `/applications/` | SDR-based surveillance for authorised military and defence use. | Request a meeting. | Do not invent a price. |
 | Removed from the public price list | — | Extra retention, Retention Pro, transcription priced per 300 minutes, the dispatcher seat, and the gateway add-on row. | Not listed. | Do not put those prices back on marketing pages. |
-| Volume | `/` `#pricing` | Discount terms. | 10% off 25+ lines. 15% off 100+ lines. 2 months free on annual billing. | Keep the sentence in the pricing note. |
-| Dedicated Server | `/` `#pricing` | Hardware and software for 100 lines. No recurring licence fee. | ₹5.66 lakh one-time. Priority support and updates ₹100 per user / month. | Same. |
-| Sanket Local 20 | `/` `#pricing` | Customer-side hardware, 20 channels / 20 concurrent users. | ₹35,000 / year. | Same. |
-| Sanket Local 50 | `/` `#pricing` | Local PTT server, local Whisper, transcription updates, no recurring licence. | ₹55,000 one-time. | Same. |
-| Sanket Enterprise 200 | `/` `#pricing` | Self-hosted GPU transcription, from 200 channels, quoted up to 500. | From ₹5,50,000 one-time. | Note: enterprise still starts at ₹5,50,000 for 200 channels. |
-| Sanket आकाशवाणी | `/aakashvani/` | Public-address control room. Raspberry Pi software, 4 AUX outputs. Four PTT inputs and four speaker outputs. PTT charges are separate; free channels may be used. | ₹35,000 one-time. CTA: Open control room. | In-page tabs (lines, routing, broadcast, alerts, hardware, recordings, settings). Preview values are illustrative. Alert rules are examples, not a live SOS service. |
-| SanketVaani | `/` `#vaani` | Learning agent that compares a local model with a leading model. | Ask for price. | No checkout. |
+| Volume | — | Not published. | — | Do not show a discount on the site. |
+| Dedicated Server | `/pricing/` | Hardware and software for 100 lines. No recurring licence fee. Priority support is arranged with the quote. | Quote on request. | Not published on the site. |
+| Sanket Local 20 | `/pricing/` | Customer-side hardware, 20 channels / 20 concurrent users. | Quote on request. | Not published on the site. |
+| Sanket Local 50 | `/pricing/` | Local PTT server, local Whisper, transcription updates, no recurring licence. | Quote on request. | Not published on the site. |
+| Sanket Enterprise 200 | `/pricing/` | Self-hosted GPU transcription, from 200 channels, expandable up to 500. | Quote on request. | Not published on the site. |
+| Sanket आकाशवाणी | `/aakashvani/` | Public-address control room. Raspberry Pi software, 4 AUX outputs. Four PTT inputs and four speaker outputs. | Quote on request. | In-page tabs stay. Alert rules are examples, not a live SOS service. |
+| SanketVaani | `/pricing/` | Learning agent that compares a local model with a leading model. | Quote on request. | No published figure. |
 | Sanket PTT (browser radio) | `/radio/` | Push-to-talk, presence, floor control, SSTV, GPS share, session log. | Open PTT. Channel login. | MQTT brokers in the page. `?ch=` joins a channel. `?embed=1` is the compact face used by older demos. |
 | PTT 2 | `/ptt2/` | Current radio: channel picker above the PTT button, call sign, relay sign-in, device linking, transcription settings, GPS, SSTV. | Open PTT 2. | `POST https://relay.canberravision.com/api/auth/login`. Token in memory/session. Remember-me only stores the password when checked. Free mode `?free=1&ch=` joins with no email form. `?free=1&ch=virtual` signs in with the demo account in `ptt2/relay/demo.js` and joins relay room RM-FG7S (Virtual). Other `RM-*` rooms use the background guest in `sanket-radios/guest.js`. Other named channels stay on the public MQTT path. `?embed=1` is the compact embed and must not show a theme pill. |
 | Sanket Radios | `/sanket-radios/` | Lists free channels and builds share links. | Free. Open radio / Copy / Share / WhatsApp. | Share links are `…/ptt2/?free=1&ch=…` from the page origin. Instructions: pick, share, hold PTT. Public-channel warning. |
@@ -52,10 +52,10 @@ These pages only arrange the products above. They do not add customers, counts, 
 ## Proof that is allowed on the homepage
 
 - About 1 second to talk once you are on the channel.
-- Cloud is ₹450 per line per month.
+- Cloud is quoted. The figure is not on the site.
 - The browser clients work on 4G and Wi-Fi.
 - Made in Vadodara.
-- Optional comparison line: from ₹450 per line, typical global PTT apps are about $6–$15 per user. Do not name a competitor or invent a tariff.
+- Do not publish a comparison tariff.
 
 ## Out of scope for this rebuild
 

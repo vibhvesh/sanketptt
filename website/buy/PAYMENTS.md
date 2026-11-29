@@ -1,6 +1,8 @@
 # Switching on a payment gateway
 
-The Buy page does not charge a card while `provider` in `website/assets/js/checkout/config.js` is `"none"`. The Proceed button then opens a request-invoice fallback: a mailto to akshat@sanketptt.com, plus phone and WhatsApp on +91 99982 99023.
+The Buy page does not charge a card while `provider` in `website/assets/js/checkout/config.js` is `"none"`. Submit then prepares a quote request: a mailto to akshat@sanketptt.com, plus phone and WhatsApp on +91 99982 99023. That message has no price.
+
+`cart.js` does not store prices. The server is the only place that decides the amount.
 
 Put only a **public** key in `config.js`. Secret keys, webhooks, and signature checks belong on a server.
 
@@ -19,11 +21,11 @@ Then set `enabled = true` in the matching file under `payments/` and implement `
 
 `POST /api/orders`
 
-Request: the order object from `order.js` (plan, lines, billing, customer, and the quoted subtotal).
+Request: the order object from `order.js` (plan, lines, billing, customer). It does not include an amount.
 
-Response: `{ "orderId": "…", "amount": 450000, "currency": "INR", "gatewayOrderId": "…", "keyId": "public key" }`
+Response: `{ "orderId": "…", "amount": "<integer in the smallest currency unit>", "currency": "INR", "gatewayOrderId": "…", "keyId": "public key" }`
 
-The server recalculates the price with the same rules as `cart.js` and refuses the request if the totals differ. Amount for Razorpay is paise.
+The server looks up its own price list and returns `amount`. For Razorpay that integer is paise. The browser passes the response to `applyServerPrice` in `cart.js` and does not check it against a client total, because the client has none.
 
 `POST /api/payments/verify`
 

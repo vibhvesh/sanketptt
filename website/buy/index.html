@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>try{if(!localStorage.getItem("sanket-theme"))localStorage.setItem("sanket-theme","dark")}catch(e){}</script>
 <script src="../assets/theme-boot.js"></script>
-<title>Buy — Sanket PTT</title>
-<meta name="description" content="Choose a Sanket plan and request an invoice. Online payment is coming soon. No charge is taken on this page.">
-<meta property="og:title" content="Buy Sanket">
-<meta property="og:description" content="Cloud from ₹450 per line per month. Online payment is coming soon.">
+<title>Get a quote — Sanket PTT</title>
+<meta name="description" content="Choose a Sanket plan and request a quote. Online payment is coming soon. No charge is taken on this page.">
+<meta property="og:title" content="Get a Sanket quote">
+<meta property="og:description" content="Choose a plan and ask for a quote. Online payment is coming soon.">
 <meta property="og:url" content="https://sanketptt.com/buy/">
 <link rel="icon" href="../sanket-mark.svg">
 <link rel="stylesheet" href="../assets/frontline.css">
@@ -16,26 +16,31 @@
 <body>
 <header class="fl-header"><div class="fl-wrap fl-nav">
 <a class="fl-brand" href="../"><img src="../sanket-mark.svg" alt="" width="36" height="36"><span>Sanket <b>PTT</b><small>Buy</small></span></a>
-<nav class="fl-links" id="fl-nav" aria-label="Primary"><a href="../">Home</a><a href="../pricing/">Pricing</a><a href="../demo/">Demo</a><a href="../use-cases/">Use cases</a><a href="./" aria-current="page">Buy</a><a href="../#contact">Contact</a></nav>
+<nav class="fl-links" id="fl-nav" aria-label="Primary"><a href="../">Home</a><a href="../pricing/">Plans</a><a href="../demo/">Demo</a><a href="../use-cases/">Use cases</a><a href="./" aria-current="page">Buy</a><a href="../#contact">Contact</a></nav>
 <div class="fl-end"><button class="theme-toggle" type="button" data-theme-toggle>Theme</button><a class="fl-btn solid" href="../#contact">Talk to sales</a><button class="fl-menu" id="fl-menu" type="button" aria-expanded="false">Menu</button></div>
 </div></header>
 <main class="fl-wrap fl-page">
-<p class="fl-kicker">Buy</p>
+<p class="fl-kicker">Get a quote</p>
 <h1>Choose a plan.</h1>
-<p class="fl-lead">Online payment is coming soon. This page totals the published prices and does not charge a card.</p>
+<p class="fl-lead">Tell us the plan, how many lines or users, and how you would like to be billed. This page does not show a price and does not charge a card.</p>
 <form id="buyForm" class="fl-buy">
 <fieldset>
 <legend>Plan</legend>
-<label><input type="radio" name="plan" value="cloud" checked> Cloud · ₹450 / line / month</label>
-<label><input type="radio" name="plan" value="local20"> Local 20 · ₹35,000 / year</label>
-<label><input type="radio" name="plan" value="local50"> Local 50 · ₹55,000 one-time</label>
-<label><input type="radio" name="plan" value="aakashvani"> Sanket आकाशवाणी · ₹35,000 one-time</label>
+<label><input type="radio" name="plan" value="cloud" checked> Cloud</label>
+<label><input type="radio" name="plan" value="dedicated"> Dedicated Server</label>
+<label><input type="radio" name="plan" value="local20"> Sanket Local 20</label>
+<label><input type="radio" name="plan" value="local50"> Sanket Local 50</label>
+<label><input type="radio" name="plan" value="enterprise"> Sanket Enterprise 200</label>
+<label><input type="radio" name="plan" value="aakashvani"> Sanket आकाशवाणी</label>
+<label><input type="radio" name="plan" value="sdr"> Sanket SDR</label>
+<label><input type="radio" name="plan" value="vaani"> SanketVaani</label>
 </fieldset>
-<div id="linesField"><label for="lines">Number of lines</label><input id="lines" name="lines" type="number" min="1" max="500" value="10"></div>
+<div id="linesField"><label for="lines">Number of lines or users</label><input id="lines" name="lines" type="number" min="1" max="500" value="10"></div>
 <fieldset id="billingField">
-<legend>Billing</legend>
+<legend>Billing preference</legend>
 <label><input type="radio" name="billing" value="monthly" checked> Monthly</label>
-<label><input type="radio" name="billing" value="annual"> Annual · 2 months free</label>
+<label><input type="radio" name="billing" value="annual"> Annual</label>
+<label><input type="radio" name="billing" value="once"> One-time</label>
 </fieldset>
 <aside id="summary" class="fl-card" aria-live="polite"></aside>
 <fieldset>
@@ -47,17 +52,17 @@
 <label for="gstin">GSTIN <span>optional</span></label><input id="gstin" name="gstin" autocomplete="off">
 <label for="address">Address</label><textarea id="address" name="address" rows="3" autocomplete="street-address"></textarea>
 </fieldset>
-<p id="payNotice">Taxes as applicable. Online payment is coming soon.</p>
-<button class="fl-btn solid" type="submit">Proceed to payment</button>
+<p id="payNotice">Online payment is coming soon. No charge is taken on this page.</p>
+<button class="fl-btn solid" type="submit">Request a quote</button>
 </form>
 <section id="fallback" class="fl-card" hidden>
-<h2>Request an invoice</h2>
-<p>No payment was taken. Send this order and we will invoice it.</p>
-<p><a class="fl-btn solid" id="invoiceMail" href="mailto:akshat@sanketptt.com">Email the order</a></p>
+<h2>Send the quote request</h2>
+<p>No payment was taken. Email this request and we will reply with a quote.</p>
+<p><a class="fl-btn solid" id="invoiceMail" href="mailto:akshat@sanketptt.com">Email the request</a></p>
 <p><a id="invoiceWhatsapp" href="https://wa.me/919998299023">WhatsApp</a> · <a id="invoicePhone" href="tel:+919998299023">+91 99982 99023</a></p>
 <pre id="invoiceText"></pre>
 </section>
-<p class="fl-fine">Dedicated Server, Enterprise 200, Sanket SDR, and SanketVaani are not sold on this form. <a href="../#contact">Talk to sales</a>.</p>
+<p class="fl-fine">The same form covers Cloud, hardware, SDR, and SanketVaani. <a href="../#contact">Or write to sales</a>.</p>
 </main>
 <footer class="fl-wrap fl-foot"><div><b>Sanket</b><p>Canberra Vision · 713 Samanvay Silver, Akota, Vadodara</p></div><ul><li><a href="../applications/">Applications</a></li><li><a href="../use-cases/">Use cases</a></li><li><a href="../industries/security.html">Security</a></li><li><a href="../industries/logistics.html">Logistics</a></li><li><a href="../industries/events.html">Events</a></li><li><a href="../industries/government.html">Government</a></li><li><a href="../industries/industry.html">Factories</a></li><li><a href="../industries/developers.html">Developers</a></li></ul><ul><li><a href="mailto:akshatsingh@canberravision.com">akshatsingh@canberravision.com</a></li><li><a href="mailto:akshat@sanketptt.com">akshat@sanketptt.com</a></li><li><a href="tel:+919998299023">+91 99982 99023</a></li></ul></footer>
 <script src="../assets/frontline/site.js"></script>
