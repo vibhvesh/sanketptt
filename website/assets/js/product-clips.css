@@ -1,0 +1,9 @@
+.fl-clips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.fl-clip { margin: 0; }
+.fl-clip video { display: block; width: 100%; height: auto; border-radius: 16px; background: #10141a; border: 1px solid var(--line); }
+.fl-clip figcaption { margin-top: 8px; color: var(--muted); font-size: 14px; }
+.fl-modal { width: min(920px, calc(100vw - 28px)); max-height: calc(100vh - 28px); padding: 12px; border: 1px solid var(--line); border-radius: 18px; background: #0c0e12; color: var(--ink); }
+.fl-modal::backdrop { background: rgba(0, 0, 0, 0.72); }
+.fl-modal-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.fl-modal video { display: block; width: 100%; height: auto; background: #000; border-radius: 12px; }
+@media (max-width: 800px) { .fl-clips { grid-template-columns: 1fr; } }

@@ -1,32 +1,43 @@
-.fl-hero-net { padding: 48px 0 24px; }
-.fl-hero-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 0.9fr); gap: 28px; align-items: center; }
-.fl-hero-net h1 { margin: 0 0 12px; max-width: 11ch; font-size: clamp(48px, 5.6vw, 76px); }
-.net-stage { position: relative; min-height: 420px; border: 1px solid var(--line); border-radius: 24px; background: radial-gradient(circle at 50% 45%, rgba(226, 161, 90, 0.08), transparent 55%), #10141a; overflow: hidden; }
-.net-stage svg { display: block; width: 100%; height: 420px; }
-.net-land { fill: #1c232d; stroke: #3a4452; stroke-width: 1.2; }
-.net-arc { fill: none; stroke: rgba(226, 161, 90, 0.45); stroke-width: 1.2; }
-.net-packet { fill: #f0c48a; }
+.fl-hero-net { padding: 36px 0 12px; }
+.fl-hero-split { display: grid; grid-template-columns: minmax(0, 0.78fr) minmax(320px, 1.22fr); gap: 28px; align-items: center; }
+.fl-hero-net h1 { margin: 0 0 12px; max-width: 11ch; font-size: clamp(48px, 5.2vw, 72px); }
+.net-stage {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background:
+    radial-gradient(circle at 48% 42%, rgba(226, 161, 90, 0.16), transparent 46%),
+    #10141a;
+  overflow: hidden;
+}
+.net-stage svg { display: block; width: 100%; height: auto; }
+.net-land { fill: #1a222c; stroke: #8b97a6; stroke-width: 1.35; stroke-linejoin: round; }
+.net-arc, .net-arc-glow, .net-dash { fill: none; stroke-linecap: round; }
+.net-arc { stroke: rgba(226, 161, 90, 0.38); stroke-width: 1.4; }
+.net-arc-glow { stroke: rgba(240, 196, 138, 0.85); stroke-width: 2.6; filter: url(#arcGlow); }
+.net-dash { stroke: #fff1d6; stroke-width: 2.4; }
+.net-packet { fill: #fff6e4; }
+.net-trail { fill: rgba(240, 196, 138, 0.7); }
 .net-city { fill: #e2a15a; }
-.net-hub { fill: #f6d7a8; }
-.net-ring { fill: none; stroke: #e2a15a; stroke-width: 1; transform-origin: center; transform-box: fill-box; }
-.net-label { fill: #d9d0c3; font: 11px Manrope, sans-serif; letter-spacing: 0.01em; }
+.net-hub { fill: #fff1d4; }
+.net-hub-glow { fill: rgba(226, 161, 90, 0.28); }
+.net-ring { fill: none; stroke: #e2a15a; stroke-width: 1.2; transform-origin: center; transform-box: fill-box; }
+.net-label { fill: #efe6d8; font: 15px Manrope, sans-serif; }
 .fl-steps.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .fl-icon { width: 28px; height: 28px; color: var(--accent-ink); }
-@media (max-width: 1100px) { .fl-steps.cols-3 { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 680px) { .fl-steps.cols-3 { grid-template-columns: 1fr; } }
 .net-card { position: absolute; right: 16px; top: 16px; display: grid; gap: 2px; padding: 10px 12px; border-radius: 14px; background: rgba(12, 14, 18, 0.82); border: 1px solid var(--line); }
 .net-card b { font-size: 13px; }
 .net-card small { color: var(--muted); }
 .net-live { width: 8px; height: 8px; border-radius: 50%; background: #8fd0ae; display: inline-block; margin-right: 6px; }
-html.frontline.is-reduced .net-ring, html.frontline.is-reduced .net-packet { animation: none !important; }
+html.frontline.is-reduced .net-ring { animation: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   .net-ring { animation: net-pulse 2.8s ease-out infinite; }
-  .net-packet { offset-anchor: 4px 4px; animation: net-run 7s linear infinite; }
 }
-@keyframes net-pulse { from { opacity: 0.7; } to { opacity: 0; transform: scale(2.4); } }
-@keyframes net-run { from { offset-distance: 0%; } to { offset-distance: 100%; } }
-.net-stage.is-paused .net-ring, .net-stage.is-paused .net-packet { animation-play-state: paused; }
+@keyframes net-pulse { from { opacity: 0.75; } to { opacity: 0; transform: scale(2.6); } }
+.net-stage.is-paused .net-ring { animation-play-state: paused; }
+@media (max-width: 1100px) { .fl-steps.cols-3 { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 860px) {
   .fl-hero-split { grid-template-columns: 1fr; }
-  .net-stage, .net-stage svg { min-height: 280px; height: 280px; }
+  .net-stage { width: 100%; }
 }
+@media (max-width: 680px) { .fl-steps.cols-3 { grid-template-columns: 1fr; } }
