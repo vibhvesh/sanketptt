@@ -73,3 +73,16 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -p $PORT -o StrictHostKeyChecking=accept-new" \
             _site/ \
             "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH%/}/"
+          echo "Checking that this server can read the homepage it just received"
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o StrictHostKeyChecking=accept-new \
+            "${SSH_USER}@${SSH_HOST}" "bash -s" -- "${DEPLOY_PATH%/}" << 'EOF'
+          set -u
+          root="$1"
+          chmod -R a+rX "$root" || true
+          echo "deploy_root_listing"
+          ls -ld "$root" "$root/index.html" || true
+          echo "local_http"
+          curl -sI --max-time 8 -H "Host: sanketptt.com" "http://127.0.0.1/index.html" | head -12 || true
+          echo "nginx_roots"
+          (nginx -T 2>/dev/null || sudo -n nginx -T 2>/dev/null || true) | grep -E "server_name|root " | head -40 || true
+          EOF
