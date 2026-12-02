@@ -73,7 +73,7 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -p $PORT -o StrictHostKeyChecking=accept-new" \
             _site/ \
             "${SSH_USER}@${SSH_HOST}:${DEPLOY_PATH%/}/"
-          # Retry path: the previous run was refused at SSH before any files moved.
+          # Second retry. The VPS refused the deploy key on the first two attempts.
           echo "Checking that this server can read the homepage it just received"
           ssh -i ~/.ssh/deploy_key -p "$PORT" -o StrictHostKeyChecking=accept-new \
             "${SSH_USER}@${SSH_HOST}" "bash -s" -- "${DEPLOY_PATH%/}" << 'EOF'
