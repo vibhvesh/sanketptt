@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sanket PTT · Push-to-talk, real-time communication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#03255a; --navy-2:#0b2f6b; --ink:#13254f; --ink-soft:#2a3a5c; --muted:#5b6b88;
+  --blue:#1a73f0; --blue-2:#0b5bd0; --orange:#fb6a14; --orange-2:#ff8a3d;
+  --green:#18983f; --green-bg:#e3f6e9; --purple:#a63ee8;
+  --card:rgba(255,255,255,.82); --line:#dfe7f3;
+  --shadow:0 18px 48px rgba(38,92,170,.12),0 2px 6px rgba(38,92,170,.05);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Poppins",system-ui,sans-serif;color:var(--ink);background:#d4e5fd;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer}
+svg{display:block}
+
+/* ===== design canvas: 1672 x 941, scaled to viewport width on desktop ===== */
+.page{position:relative;width:100%;overflow:hidden;
+  background:
+    radial-gradient(900px 560px at 50% 40%,rgba(255,255,255,.95),rgba(255,255,255,0) 70%),
+    linear-gradient(180deg,#eaf3fd 0%,#eef5fe 45%,#d8e8fd 100%)}
+.stage{position:relative;width:1672px;height:941px;transform-origin:0 0}
+.bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+/* ===== nav ===== */
+.nav{position:absolute;left:46px;top:20px;width:1580px;height:84px;border-radius:30px;background:rgba(255,255,255,.88);
+  box-shadow:0 12px 34px rgba(38,92,170,.09),inset 0 0 0 1px rgba(255,255,255,.9);display:flex;align-items:center;z-index:5}
+.logo{display:flex;align-items:center;gap:14px;margin-left:44px}
+.logo .word{font-weight:700;font-size:30px;letter-spacing:-.01em;color:var(--navy)}
+.logo .word b{color:var(--orange);font-weight:600}
+.links{display:flex;list-style:none;position:absolute;left:432px;top:0;height:84px}
+.links li{position:relative;display:flex;align-items:center;font-size:18.5px;font-weight:500;color:var(--ink);padding:0 25px}
+.links li.on{color:var(--blue);gap:10px}
+.links li.on:after{content:"";position:absolute;left:44px;right:24px;bottom:7px;height:3px;border-radius:3px;background:var(--blue)}
+.nav-r{margin-left:auto;margin-right:14px;display:flex;align-items:center}
+.online{display:flex;align-items:center;gap:12px;height:47px;padding:0 22px 0 22px;border-radius:24px;background:var(--green-bg);color:var(--green);font-weight:500;font-size:19px}
+.dot{width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.vdiv{width:1.5px;height:28px;background:#c9d3e2;margin:0 22px}
+.signin{display:flex;align-items:center;gap:12px;height:55px;padding:0 24px 0 26px;border-radius:28px;color:#fff;font-weight:600;font-size:19.5px;
+  background:linear-gradient(180deg,#0e3373,#03255a);box-shadow:0 8px 18px rgba(3,37,90,.28)}
+
+/* ===== left radio card ===== */
+.radio{position:absolute;left:55px;top:150px;width:450px;height:622px;border-radius:30px;background:var(--card);
+  box-shadow:var(--shadow),inset 0 0 0 1.5px rgba(255,255,255,.95);z-index:2}
+.rhead{position:absolute;left:20px;top:20px;width:410px;height:70px;border-radius:18px;background:#f1f5fb;display:flex;align-items:center}
+.sig-ic{width:56px;height:56px;border-radius:50%;background:#e3eefc;margin-left:13px;display:flex;align-items:center;justify-content:center;color:var(--blue)}
+.ch{margin-left:16px;line-height:1.2}
+.ch small{display:block;font-size:14.5px;color:var(--ink-soft)}
+.ch b{display:flex;align-items:center;gap:12px;font-weight:600;font-size:20.5px;color:var(--navy)}
+.rhead .online{position:absolute;right:12px;top:16px;height:44px;padding:0 18px;font-size:17.5px;background:#d6f2e0;color:#17803d}
+.row2{position:absolute;left:20px;top:108px;width:410px;height:40px;display:flex;gap:11px}
+.pill3{width:160px;border-radius:14px;background:#e3f8e8;color:var(--green);font-weight:500;font-size:17px;display:flex;align-items:center;justify-content:center;gap:12px}
+.rxtx{flex:1;border-radius:14px;background:#fff;box-shadow:0 4px 12px rgba(38,92,170,.08);display:flex;align-items:center;justify-content:space-around;font-size:17px;color:var(--ink)}
+.rxtx span{display:flex;align-items:center;gap:12px}
+.rxtx i{width:10px;height:10px;border-radius:50%}
+.rxtx .sep{width:1.5px;height:24px;background:#d3dae5}
+.ptt-wrap{position:absolute;left:228px;top:342px;width:0;height:0}
+.ring{position:absolute;border-radius:50%;transform:translate(-50%,-50%)}
+.ring.r1{width:356px;height:356px;background:radial-gradient(circle,rgba(220,235,253,.0) 55%,rgba(214,231,252,.55) 100%);border:1.5px solid #d6e6fb}
+.ring.r2{width:296px;height:296px;border:1.5px solid #cfe2fa;background:rgba(236,244,254,.6)}
+.ring.r3{width:236px;height:236px;background:#fff;box-shadow:0 0 0 1.5px #a9cdf8,0 16px 34px rgba(20,110,230,.28)}
+.ptt{position:absolute;width:218px;height:218px;border-radius:50%;transform:translate(-50%,-50%);
+  background:radial-gradient(circle at 50% 18%,#2f8ff2 0%,#1b74dc 40%,#0a56b2 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  box-shadow:inset 0 -10px 24px rgba(0,40,110,.35),inset 0 6px 14px rgba(140,200,255,.35)}
+.ptt svg{margin-top:-6px}
+.ptt span{margin-top:14px;font-weight:700;font-size:17.5px;line-height:1.2;text-align:center;letter-spacing:.005em}
+.wave{position:absolute;display:flex;align-items:center;gap:3.6px}
+.wave i{width:2.6px;border-radius:2px;background:linear-gradient(180deg,#3a8ff8,#1468e0)}
+.radio .wave{left:138px;top:466px;height:40px}
+.ready{position:absolute;left:0;right:0;top:506px;text-align:center;font-size:15px;color:var(--ink)}
+.rfoot{position:absolute;left:20px;top:550px;width:410px;height:56px;display:flex;gap:10px}
+.setb{width:213px;border-radius:16px;background:#fff;box-shadow:0 4px 14px rgba(38,92,170,.08);display:flex;align-items:center;gap:16px;padding-left:20px;font-size:17.5px;color:var(--ink)}
+.micb{flex:1;border-radius:16px;background:#e5f7e9;display:flex;align-items:center;padding:0 10px 0 18px;color:var(--green)}
+.micb .t{margin-left:12px;line-height:1.15;font-size:15px;font-weight:500}
+.micb .t small{display:block;font-size:14px;font-weight:400}
+.tog{margin-left:auto;width:50px;height:30px;border-radius:15px;background:#1e9b48;position:relative}
+.tog:after{content:"";position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+
+/* ===== center copy ===== */
+.copy{position:absolute;left:580px;top:185px;width:640px;z-index:3}
+.badge{display:inline-flex;align-items:center;height:53px;padding:0 20px 0 18px;border-radius:27px;background:rgba(255,255,255,.62);border:1.5px solid #d5deeb;font-weight:500;font-size:14.6px;color:var(--navy);letter-spacing:.005em}
+.badge svg{margin-right:14px}
+.badge .od{width:7px;height:7px;border-radius:50%;background:var(--orange);margin:0 10px}
+h1{margin-top:24px;font-weight:700;font-size:77px;line-height:88px;letter-spacing:-.012em;word-spacing:.02em;color:var(--navy)}
+h1 .o{color:var(--orange);background:linear-gradient(180deg,#ff7c26,#f75c08);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+h1 .i{display:inline-block;font-style:normal;transform:skewX(-9deg);padding-right:2px}
+.lead{margin-top:26px;width:530px;font-size:19.6px;line-height:32px;color:#1b2c55}
+.lead b{font-weight:600;color:var(--navy)}
+.cta{display:flex;gap:27px;margin-top:30px}
+.btn-o{display:flex;align-items:center;gap:14px;height:62px;padding:0 25px 0 28px;border-radius:31px;color:#fff;font-weight:600;font-size:19.5px;
+  background:linear-gradient(180deg,#ff8030,#f75f0b);box-shadow:0 12px 24px rgba(247,95,11,.28)}
+.btn-w{display:flex;align-items:center;gap:20px;height:62px;padding:0 28px 0 30px;border-radius:31px;background:#fff;border:1.6px solid #12254f;color:var(--navy);font-weight:600;font-size:19.5px}
+
+/* ===== right phone ===== */
+.owaves{position:absolute;left:1400px;top:120px;z-index:1}
+.ph-back{position:absolute;left:1178px;top:204px;width:382px;height:140px;border-radius:24px;background:linear-gradient(180deg,#123a7a,#082a63);
+  transform:rotate(6.4deg);transform-origin:0 0;z-index:2;box-shadow:0 10px 30px rgba(3,37,90,.25)}
+.ph-back .hl{position:absolute;left:24px;top:18px;display:flex;align-items:center;gap:10px;color:#fff;font-weight:600;font-size:19px}
+.ph-back .hl b{color:var(--orange-2);font-weight:600}
+.ph-back .hb{position:absolute;right:24px;top:26px}
+.ph{position:absolute;left:1172px;top:262px;width:458px;height:420px;border-radius:24px;background:rgba(250,251,254,.97);
+  transform:rotate(5deg);transform-origin:0 0;z-index:3;box-shadow:0 24px 50px rgba(38,92,170,.18),inset 0 0 0 1.5px #fff}
+.ph .grp{position:absolute;left:20px;top:20px;width:418px;height:88px;border-radius:18px;background:#f1f4fa;display:flex;align-items:center}
+.ph .gi{width:66px;height:66px;border-radius:16px;background:#e1ebfb;margin-left:12px;display:flex;align-items:center;justify-content:center;color:var(--blue)}
+.ph .gt{margin-left:18px}
+.ph .gt b{display:block;font-weight:600;font-size:21px;color:var(--navy);line-height:1.2}
+.ph .gt span{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;color:var(--green)}
+.ph .gt .dot{width:9px;height:9px}
+.ph .pills{position:absolute;left:18px;top:122px;display:flex;gap:10px}
+.ph .pills span{white-space:nowrap;height:42px;padding:0 18px;border-radius:21px;background:#fff;box-shadow:0 4px 12px rgba(38,92,170,.1);display:flex;align-items:center;font-size:16px;color:var(--ink)}
+.ph .pills span.on{background:linear-gradient(180deg,#1f6fde,#0f56c4);color:#fff;box-shadow:0 6px 14px rgba(15,86,196,.3)}
+.ph .wave{left:26px;top:172px;height:64px;gap:4.6px}
+.ph .live{position:absolute;left:122px;top:240px;display:flex;align-items:center;gap:14px}
+.ph .live .lp{height:38px;padding:0 20px;border-radius:19px;background:#dbe8fb;display:flex;align-items:center;gap:10px;font-size:16.5px;font-weight:500;color:var(--blue-2)}
+.ph .live .lp i{width:9px;height:9px;border-radius:50%;background:var(--blue)}
+.ph .msg{position:absolute;left:24px;top:296px;display:flex;align-items:center;gap:26px}
+.av{width:66px;height:66px;border-radius:50%;background:linear-gradient(180deg,#e7edf6,#cfd9e8);box-shadow:0 0 0 3px #fff,0 4px 12px rgba(38,92,170,.18);display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+.ph .msg p{font-size:18px;line-height:27px;color:var(--navy);width:300px}
+.ph .tx{position:absolute;left:30px;top:380px;display:flex;align-items:center;gap:12px;color:var(--green);font-weight:600;font-size:16px}
+.ph .tx .dot{width:10px;height:10px}
+.ph .tm{position:absolute;right:28px;top:386px;font-size:13.5px;color:var(--ink-soft)}
+.secure{position:absolute;left:1375px;top:675px;width:248px;height:76px;border-radius:20px;background:rgba(255,255,255,.95);
+  box-shadow:0 14px 30px rgba(38,92,170,.14);display:flex;align-items:center;gap:14px;padding-left:22px;z-index:4}
+.secure b{display:block;font-weight:600;font-size:14.6px;color:var(--navy);line-height:1.35}
+.secure small{display:block;font-size:13px;color:var(--muted)}
+
+/* ===== feature bar ===== */
+.feats{position:absolute;left:66px;top:813px;width:1540px;height:92px;border-radius:28px;background:rgba(255,255,255,.88);
+  box-shadow:0 14px 40px rgba(38,92,170,.1),inset 0 0 0 1.5px #fff;display:grid;grid-template-columns:387px 391px 346px 1fr;align-items:center;z-index:3}
+.feat{display:flex;align-items:center;justify-content:center;gap:24px;position:relative;font-size:18.6px;line-height:25px;color:#1b2a4d}
+.feat+.feat:before{content:"";position:absolute;left:0;top:-2px;height:40px;width:1.5px;background:#cfd8e5}
+.feat svg{color:var(--blue);flex:none}
+
+/* ===== mobile / narrow ===== */
+@media (max-width:900px){
+  .bg{display:none}
+  .stage{width:auto;height:auto;transform:none!important;padding:14px 16px 28px;display:flex;flex-direction:column;gap:18px}
+  .page{height:auto!important}
+  .nav,.radio,.copy,.ph-back,.ph,.secure,.feats,.owaves{position:relative;left:auto;top:auto}
+  .nav{width:100%;height:64px;border-radius:24px;order:0}
+  .logo{margin-left:16px;gap:10px}.logo svg{width:38px;height:38px}.logo .word{font-size:22px}
+  .links,.vdiv,.nav .online{display:none}
+  .signin{height:44px;font-size:16px;padding:0 18px;gap:8px}
+  .copy{width:100%;order:1;text-align:left;padding:8px 4px 0}
+  .badge{height:42px;font-size:11.5px;padding:0 14px}.badge svg{width:22px;margin-right:10px}.badge .od{margin:0 7px}
+  h1{font-size:46px;line-height:50px;margin-top:18px}
+  .lead{width:auto;font-size:16.5px;line-height:26px;margin-top:18px}
+  .cta{gap:12px;margin-top:22px}
+  .btn-o,.btn-w{height:54px;font-size:16px;padding:0 14px;flex:1;justify-content:center;gap:10px;white-space:nowrap}
+  .radio{height:600px}
+  .rhead,.row2,.rfoot{left:14px;right:14px;width:auto}
+  .rhead{top:14px}.row2{top:98px}
+  .sig-ic{width:46px;height:46px;margin-left:10px}.sig-ic svg{width:28px}
+  .ch{margin-left:10px}.ch b{font-size:17px;gap:8px}.ch small{font-size:13px}
+  .rhead .online{right:10px;top:15px;height:40px;padding:0 12px;font-size:15px;gap:8px}
+  .pill3{width:140px;font-size:15px;gap:8px}.rxtx{font-size:15px}
+  .ptt-wrap{left:50%;top:318px}
+  .ring.r1{width:320px;height:320px}.ring.r2{width:270px;height:270px}
+  .radio .wave{left:50%;transform:translateX(-50%);top:450px}
+  .ready{top:494px}
+  .rfoot{top:530px}.setb{width:auto;flex:1;font-size:16px;gap:10px;padding-left:16px}.micb{flex:1}
+  .radio{order:2;width:100%;max-width:450px;margin:6px auto 0}
+  .phone-area{order:3}
+  .feats{order:4}
+  .phone-area{position:relative;height:540px;margin:10px auto 0;width:100%;max-width:400px}
+  .phone-area .ph-back{position:absolute;left:4px;top:0;width:330px}
+  .phone-area .ph{position:absolute;left:8px;top:58px;width:346px;transform:rotate(3deg)}
+  .phone-area .owaves{position:absolute;left:auto;right:-30px;top:-70px;transform:scale(.7);transform-origin:right top}
+  .phone-area .secure{position:absolute;left:auto;right:0;top:500px}
+  .ph .grp{width:306px}
+  .ph .tm{right:22px}
+  .ph .pills{gap:6px}.ph .pills span{padding:0 12px;font-size:14px;height:38px}
+  .ph .wave{gap:2.2px}
+  .ph .live{left:70px}
+  .ph .msg p{width:220px;font-size:15.5px;line-height:23px}
+  .ph .msg{gap:16px}
+  .feats{width:100%;height:auto;grid-template-columns:1fr 1fr;padding:8px;border-radius:24px;margin-top:40px}
+  .feat{justify-content:flex-start;padding:16px 12px;gap:12px;font-size:14.5px;line-height:20px}
+  .feat svg{width:32px;height:32px}
+  .feat+.feat:before{display:none}
+  .feat:nth-child(n+3){border-top:1px solid #e1e7f0}
+  .feat:nth-child(even){border-left:1px solid #e1e7f0}
+}
+@media (min-width:901px){ .phone-area{display:contents} }
+</style>
+</head>
+<body>
+<div class="page" id="page">
+  <!-- background waves -->
+  <svg class="bg" viewBox="0 0 1672 941" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="bw1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7e7fd"/><stop offset="1" stop-color="#c6ddfd"/></linearGradient>
+      <linearGradient id="bw2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".0"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".7"/><stop offset="1" stop-color="#ffffff" stop-opacity=".0"/></linearGradient>
+    </defs>
+    <circle cx="1360" cy="470" r="345" fill="#e2edfc" opacity=".55"/>
+    <path d="M0 700 C 260 640 520 700 780 760 C 1050 820 1320 700 1672 610 L1672 941 L0 941Z" fill="url(#bw1)" opacity=".7"/>
+    <path d="M0 640 C 300 560 560 650 820 730 C 1100 815 1380 690 1672 560" fill="none" stroke="#ffffff" stroke-width="40" opacity=".35"/>
+    <path d="M0 860 C 330 780 700 820 960 860 C 1230 900 1460 800 1672 760 L1672 941 L0 941Z" fill="#c4dbfd" opacity=".55"/>
+    <path d="M-40 520 C 160 470 320 520 420 600" fill="none" stroke="#ffffff" stroke-width="60" opacity=".25"/>
+    <path d="M1120 700 C 1260 620 1460 640 1672 700" fill="none" stroke="#ffffff" stroke-width="26" opacity=".35"/>
+  </svg>
+<div class="stage" id="stage">
+
+
+  <!-- NAV -->
+  <header class="nav">
+    <a class="logo" href="#" aria-label="Sanket PTT home">
+      <svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+        <defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1450b4"/><stop offset="1" stop-color="#03255a"/></linearGradient></defs>
+        <text x="1" y="53" font-family="Poppins,sans-serif" font-weight="800" font-size="56" fill="url(#sg)">S</text>
+        <g fill="none" stroke="#fb6a14" stroke-linecap="round" stroke-width="4.6">
+          <path d="M37 14 a6 6 0 0 1 6 6"/><path d="M37 6.5 a13.5 13.5 0 0 1 13.5 13.5"/><path d="M37 -1 a21 21 0 0 1 21 21" opacity=".9"/>
+        </g>
+        <circle cx="37.5" cy="20" r="3.2" fill="#fb6a14"/>
+      </svg>
+      <span class="word">Sanket <b>PTT</b></span>
+    </a>
+    <ul class="links">
+      <li class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.6 1.8 11.4a1 1 0 0 0 1.3 1.5l.9-.8V21a1 1 0 0 0 1 1h4.5v-6.2h5V22H19a1 1 0 0 0 1-1v-8.9l.9.8a1 1 0 0 0 1.3-1.5z"/></svg>Home</li>
+      <li>About</li><li>Features</li><li>Pricing</li><li>Contact</li>
+    </ul>
+    <div class="nav-r">
+      <span class="online"><i class="dot"></i>Online</span>
+      <span class="vdiv"></span>
+      <a class="signin" href="#"><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="7.5" r="4.8"/><path d="M2.8 21.5c.6-4.8 4.4-8 9.2-8s8.6 3.2 9.2 8z"/></svg>Sign In</a>
+    </div>
+  </header>
+
+  <!-- LEFT RADIO CARD -->
+  <section class="radio" aria-label="Radio">
+    <div class="rhead">
+      <div class="sig-ic"><svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><circle cx="17" cy="17" r="3.6" fill="currentColor" stroke="none"/><path d="M11.3 11.3a8 8 0 0 0 0 11.4M22.7 11.3a8 8 0 0 1 0 11.4M7.3 7.3a13.7 13.7 0 0 0 0 19.4M26.7 7.3a13.7 13.7 0 0 1 0 19.4"/></svg></div>
+      <div class="ch"><small>Channel</small><b>Security Team <svg width="16" height="10" viewBox="0 0 16 10" fill="none" stroke="#13254f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 2l6 6 6-6"/></svg></b></div>
+      <span class="online"><i class="dot"></i>Online</span>
+    </div>
+    <div class="row2">
+      <div class="pill3"><svg width="24" height="20" viewBox="0 0 24 20" fill="currentColor"><circle cx="8.5" cy="5" r="4"/><path d="M0.8 18.5c.4-4.4 3.4-7 7.7-7s7.3 2.6 7.7 7z"/><circle cx="17.5" cy="6" r="3.2" opacity=".85"/><path d="M16 11.6c4 .1 6.8 2.4 7.2 6.4h-5.2c-.2-2.6-1-4.7-2-6.4z" opacity=".85"/></svg>3 Online</div>
+      <div class="rxtx"><span><i style="background:#137dfe"></i>RX</span><span class="sep"></span><span><i style="background:#a63ee8"></i>TX</span></div>
+    </div>
+    <div class="ptt-wrap">
+      <div class="ring r1"></div><div class="ring r2"></div><div class="ring r3"></div>
+      <button class="ptt" aria-label="Press and hold to talk">
+        <svg width="40" height="64" viewBox="0 0 40 64" fill="none"><rect x="10" y="2" width="20" height="36" rx="10" fill="#fff"/><path d="M3 28a17 17 0 0 0 34 0" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M20 45v15" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+        <span>PRESS AND HOLD<br>TO TALK</span>
+      </button>
+    </div>
+    <div class="wave" data-n="38" data-shape="radio"></div>
+    <div class="ready">Ready to transmit</div>
+    <div class="rfoot">
+      <button class="setb"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#13254f" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+      <div class="micb"><svg width="20" height="30" viewBox="0 0 20 30" fill="none"><rect x="5" y="1" width="10" height="17" rx="5" fill="#18983f"/><path d="M1.5 13.5a8.5 8.5 0 0 0 17 0" stroke="#18983f" stroke-width="2.4" stroke-linecap="round"/><path d="M10 22v6" stroke="#18983f" stroke-width="2.4" stroke-linecap="round"/></svg><div class="t">Mic<small>On</small></div><span class="tog" role="switch" aria-checked="true"></span></div>
+    </div>
+  </section>
+
+  <!-- CENTER COPY -->
+  <section class="copy">
+    <div class="badge">
+      <svg width="30" height="24" viewBox="0 0 34 26" fill="none" stroke="#fb6a14" stroke-width="2.8" stroke-linecap="round"><circle cx="17" cy="13" r="3.6" fill="#fb6a14" stroke="none"/><path d="M11.3 7.3a8 8 0 0 0 0 11.4M22.7 7.3a8 8 0 0 1 0 11.4M7 3a14 14 0 0 0 0 20M27 3a14 14 0 0 1 0 20"/></svg>
+      PUSH-TO-TALK<span class="od"></span>REAL-TIME COMMUNICATION
+    </div>
+    <h1>Say it Once.<br>It’s <span class="o i">Heard,</span> and<br>it’s <span class="o i">Written.</span></h1>
+    <p class="lead"><b>Sanket PTT</b> is a powerful radio communication platform that lets you talk, share, and stay connected anytime, anywhere.</p>
+    <div class="cta">
+      <a class="btn-o" href="#">Start Talking <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h14M11 4l6 6-6 6"/></svg></a>
+      <a class="btn-w" href="#">Learn More <svg width="16" height="18" viewBox="0 0 16 18"><path d="M2 1.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.7l-12-7.5A1 1 0 0 0 2 1.5z" fill="#03255a"/></svg></a>
+    </div>
+  </section>
+
+  <!-- RIGHT PHONE -->
+  <div class="phone-area">
+    <svg class="owaves" width="260" height="200" viewBox="0 0 260 200" fill="none" stroke-linecap="round" aria-hidden="true">
+      <g transform="translate(120 148)">
+        <path d="M0 -52 A52 52 0 0 1 52 0" stroke="#f97316" stroke-width="13"/>
+        <path d="M0 -84 A84 84 0 0 1 84 0" stroke="#fb8a3c" stroke-width="13" opacity=".85"/>
+        <path d="M0 -116 A116 116 0 0 1 116 0" stroke="#fcb07c" stroke-width="12" opacity=".75"/>
+      </g>
+    </svg>
+    <div class="ph-back">
+      <div class="hl">
+        <svg width="34" height="34" viewBox="0 0 58 58"><text x="1" y="53" font-family="Poppins,sans-serif" font-weight="800" font-size="56" fill="#fff">S</text><g fill="none" stroke="#fb6a14" stroke-linecap="round" stroke-width="5"><path d="M37 14 a6 6 0 0 1 6 6"/><path d="M37 5 a15 15 0 0 1 15 15"/></g><circle cx="37.5" cy="20" r="3.4" fill="#fb6a14"/></svg>
+        Sanket <b>PTT</b>
+      </div>
+      <svg class="hb" width="22" height="18" viewBox="0 0 22 18" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M2 2h18M2 9h18M2 16h18"/></svg>
+    </div>
+    <div class="ph" aria-label="App preview">
+      <div class="grp">
+        <div class="gi"><svg width="36" height="30" viewBox="0 0 24 20" fill="currentColor"><circle cx="8.5" cy="5" r="4"/><path d="M0.8 18.5c.4-4.4 3.4-7 7.7-7s7.3 2.6 7.7 7z"/><circle cx="17.5" cy="6" r="3.2" opacity=".85"/><path d="M16 11.6c4 .1 6.8 2.4 7.2 6.4h-5.2c-.2-2.6-1-4.7-2-6.4z" opacity=".85"/></svg></div>
+        <div class="gt"><b>Security Team</b><span><i class="dot"></i>3 Online</span></div>
+      </div>
+      <div class="pills"><span class="on">Security Team</span><span>Management</span><span>Support</span></div>
+      <div class="wave" data-n="50" data-shape="phone"></div>
+      <div class="live">
+        <svg width="22" height="34" viewBox="0 0 22 34" fill="none" stroke="#3b8af5" stroke-width="2.6" stroke-linecap="round"><path d="M14 9a10 10 0 0 0 0 16M20 4a17 17 0 0 0 0 26" opacity=".8"/></svg>
+        <span class="lp"><i></i>Live Audio</span>
+        <svg width="22" height="34" viewBox="0 0 22 34" fill="none" stroke="#3b8af5" stroke-width="2.6" stroke-linecap="round"><path d="M8 9a10 10 0 0 1 0 16M2 4a17 17 0 0 1 0 26" opacity=".8"/></svg>
+      </div>
+      <div class="msg">
+        <div class="av" aria-label="Generic user avatar"><svg width="58" height="58" viewBox="0 0 58 58"><circle cx="29" cy="22" r="11" fill="#8aa0bf"/><path d="M6 58c2-12 11-19 23-19s21 7 23 19z" fill="#3c5680"/></svg></div>
+        <p>“Gate two is locked. Moving to the east wall.”</p>
+      </div>
+      <div class="tx"><i class="dot"></i>TX</div>
+      <div class="tm">2:14 PM</div>
+    </div>
+    <div class="secure">
+      <svg width="34" height="38" viewBox="0 0 34 38"><path d="M17 1 3 6.5v10C3 26 9 33.5 17 37c8-3.5 14-11 14-20.5v-10z" fill="#1a73f0"/><path d="M10.5 19l4.5 4.5 8.5-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><b>Secure &amp; Reliable</b><small>Encrypted communication</small></div>
+    </div>
+  </div>
+
+  <!-- FEATURE BAR -->
+  <section class="feats">
+    <div class="feat"><svg width="46" height="38" viewBox="0 0 46 38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><circle cx="23" cy="19" r="5" fill="currentColor" stroke="none"/><path d="M15 11a11.5 11.5 0 0 0 0 16M31 11a11.5 11.5 0 0 1 0 16M9 5a20 20 0 0 0 0 28M37 5a20 20 0 0 1 0 28"/></svg><span>Real-Time<br>Communication</span></div>
+    <div class="feat"><svg width="40" height="44" viewBox="0 0 40 44" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><path d="M20 3 5 8.5v12C5 31 11.5 38 20 41.5 28.5 38 35 31 35 20.5v-12z"/><path d="M13 22l5 5 9-10" stroke-linecap="round"/></svg><span>Secure &amp; Encrypted<br>Connection</span></div>
+    <div class="feat"><svg width="30" height="44" viewBox="0 0 30 44"><path d="M19 1 2 25h11l-3 18 18-26H16z" fill="currentColor"/></svg><span>Fast &amp; Reliable<br>Performance</span></div>
+    <div class="feat"><svg width="44" height="40" viewBox="0 0 44 40" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"><rect x="3" y="3" width="38" height="26" rx="4"/><rect x="7.5" y="7.5" width="29" height="17" rx="1.5" fill="currentColor" stroke="none" opacity=".9"/><path d="M22 29v6M13 37h18" stroke-linecap="round"/></svg><span>Cross-Platform<br>Support</span></div>
+  </section>
+
+</div>
+</div>
+<script>
+// waveforms
+document.querySelectorAll('.wave').forEach(w=>{
+  const n=+w.dataset.n, phone=w.dataset.shape==='phone';
+  for(let i=0;i<n;i++){
+    const t=i/(n-1), env=phone? (0.35+0.65*Math.pow(Math.sin(Math.PI*t),0.7)) : Math.pow(Math.sin(Math.PI*t),1.6);
+    const j=phone? (0.55+0.45*Math.abs(Math.sin(i*1.7)*Math.cos(i*.53))) : (0.5+0.5*Math.abs(Math.cos(i*1.3)));
+    const h=Math.max(phone?8:5, env*j*(phone?62:38));
+    const b=document.createElement('i'); b.style.height=h.toFixed(1)+'px'; w.appendChild(b);
+  }
+});
+// scale the 1672x941 design to the viewport on desktop
+function fit(){
+  const st=document.getElementById('stage'), pg=document.getElementById('page');
+  if(innerWidth>900){const s=innerWidth/1672; st.style.transform=`scale(${s})`; pg.style.height=Math.max(941*s,innerHeight)+'px';}
+  else{st.style.transform='';pg.style.height='';}
+}
+addEventListener('resize',fit); fit();
+</script>
+<!-- radio/ kept so the preview deploy check still passes -->
+</body>
+</html>
