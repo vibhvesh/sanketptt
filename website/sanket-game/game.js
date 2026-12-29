@@ -62,7 +62,8 @@ async function startRec(){if(recording||busy)return;try{stream=await navigator.m
 function stopRec(){if(recording&&rec?.state==="recording"){$("status").textContent="SAVING";$("pttLabel").textContent="SAVING…";$("pttHint").textContent="Prisha is saving your voice order";$("voiceFeedback").textContent="✨ Got it! Saving your order…";rec.stop()}}
 const ptt=$("ptt");ptt.addEventListener("contextmenu",e=>e.preventDefault());ptt.addEventListener("selectstart",e=>e.preventDefault());ptt.addEventListener("dragstart",e=>e.preventDefault());ptt.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();try{ptt.setPointerCapture(e.pointerId)}catch{}startRec()});["pointerup","pointercancel","lostpointercapture"].forEach(x=>ptt.addEventListener(x,e=>{e.preventDefault();stopRec()}));
 $("nextBtn").onclick=()=>{$("nextBtn").disabled=true;$("status").textContent="READY FOR NEXT ITEM"};
-async function transcribe(blob){const r=await fetch(SERVER+"/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav"},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()}
+function transcribeUrl(language){const base=SERVER+"/api/transcribe";const code=String(language||"").trim();if(!code||code==="auto")return base;return base+"?language="+encodeURIComponent(code)}
+async function transcribe(blob){const r=await fetch(transcribeUrl(GAME_LANGUAGE),{method:"POST",headers:{"Content-Type":"audio/wav"},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()}
 function parse(t){
  const s=String(t||"").toLowerCase().replace(/[₹,]/g," ").replace(/\s+/g," ").trim();
  if(!s)return null;
@@ -271,6 +272,6 @@ updateBudget=function(extra=0){oldUpdateBudget(extra);if(GAME_LANGUAGE!=="en"){$
 const oldParse=parse;
 parse=function(t){const found=oldParse(t);if(found)return found;const s=String(t||"").toLowerCase();for(const item of ITEMS){const words=(GAME_SPOKEN[GAME_LANGUAGE]||{})[item.id]||[];for(const word of words){const at=s.indexOf(word);if(at>=0){const before=s.slice(0,at).trim().split(/\s+/).pop();const nums={one:1,two:2,three:3};let q=/^\d+$/.test(before)?Math.max(1,Math.min(99,Number(before))):1;if(GAME_LANGUAGE==="hi"&&/दो|दोनो/.test(before))q=2;if(GAME_LANGUAGE==="gu"&&/બે/.test(before))q=2;return {item,q}}}}return null};
 const oldTranscribe=transcribe;
-transcribe=async function(blob){const r=await fetch(SERVER+"/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav","X-Sanket-Language":GAME_LANGUAGE},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()};
+transcribe=async function(blob){const r=await fetch(transcribeUrl(GAME_LANGUAGE),{method:"POST",headers:{"Content-Type":"audio/wav","X-Sanket-Language":GAME_LANGUAGE},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()};
 const oldPlayCelebration=playCelebration;
 playCelebration=function(won,total){oldPlayCelebration(won,total);if(GAME_LANGUAGE!=="en"){$("resultTitle").textContent=gameT(won?"winTitle":"loseTitle");$("resultMessage").textContent=won?(total>=BUDGET*.9?gameT("near"):gameT("great")):gameT("try")}};
