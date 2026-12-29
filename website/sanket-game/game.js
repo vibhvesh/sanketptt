@@ -199,7 +199,17 @@ async function parseOrdersFromServer(text){
  if(!data||!Array.isArray(data.orders)||!data.orders.length)throw Error("Parse server returned no orders");
  const orders=data.orders.map(row=>orderFromServer(row,local)).filter(Boolean);
  if(!orders.length)throw Error("Parse server returned no orders");
- return orders;
+ return mergeOrders(orders,local);
+}
+function mergeOrders(server,local){
+ const merged=(server||[]).slice();
+ const seen=new Set(merged.map(order=>order.item.id));
+ for(const order of local||[]){
+  if(!order||!order.item||seen.has(order.item.id))continue;
+  merged.push(order);
+  seen.add(order.item.id);
+ }
+ return merged;
 }
 async function resolveOrders(text){
  if(!PARSE_URL)return parseOrders(text);
