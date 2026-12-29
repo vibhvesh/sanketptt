@@ -1,4 +1,4 @@
-const SERVER="https://stlu-001.sanketptt.com";const PARSE_URL="";let BUDGET=1500;const HISTORY_KEY="sanket_prisha_shopper_history_v1";
+const SERVER="https://stlu-001.sanketptt.com";const PARSE_URL="https://stlu-001.sanketptt.com/api/parse-order";let BUDGET=1500;const HISTORY_KEY="sanket_prisha_shopper_history_v1";
 const CATEGORIES=[
 {title:"🍎 Fruits",subtitle:"Fresh and juicy picks",items:[
 ["apple","Red Apple","1 piece",25,["apple"],"🍎","photo-1560806887-1e4cd0b6cbd6"],
@@ -163,28 +163,52 @@ function parseOrders(text){
  return orders;
 }
 function catalogItem(name){
- const key=String(name||"").trim().toLowerCase();
- return ITEMS.find(item=>item.id===key||item.name.toLowerCase()===key)||null;
+ const exact=String(name||"").trim();
+ return ITEMS.find(item=>item.name===exact)||null;
 }
-function orderFromServer(row){
+function unitKind(unit){
+ const u=String(unit||"").toLowerCase();
+ if(/(^|[^a-z])(kg|kgs|g|gm|grams?|किलो|किलोग्राम|ग्राम|કિલો|ગ્રામ)([^a-z]|$)/.test(u))return "mass";
+ if(/(litres?|liters?|ml|\bl\b|लीटर|લિટર|મિલીલીટર)/.test(u))return "volume";
+ if(/(packs?|packets?|pkt|loaf|bar|पैकेट|પેકેટ)/.test(u))return "pack";
+ if(/(pcs|pc|pieces?|dozen|नग|पीस|bicycle|scooter|bike|car|suv)/.test(u))return "count";
+ return "";
+}
+function reconcileUnit(item,serverUnit,localOrder){
+ const serverKind=unitKind(serverUnit),catalogKind=unitKind(item&&item.unit);
+ if(serverKind&&catalogKind&&serverKind===catalogKind)return String(serverUnit||"").trim();
+ if(localOrder&&localOrder.unit)return localOrder.unit;
+ return item.unit;
+}
+function orderFromServer(row,localOrders){
  const item=catalogItem(row&&row.item);
  if(!item)return null;
+ const local=(localOrders||[]).find(order=>order.item.id===item.id)||null;
+ const serverUnit=String((row&&row.unit)||"").trim();
+ const unit=reconcileUnit(item,serverUnit,local);
+ if(unit!==serverUnit&&local)return local;
  const quantity=Number(row.quantity);
- const unit=String((row&&row.unit)||"").trim();
  const phrase=[Number.isFinite(quantity)?quantity:"",unit,item.name].filter(Boolean).join(" ");
  return orderFromParse(parse(phrase),phrase);
 }
 async function parseOrdersFromServer(text){
- const r=await fetch(PARSE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,language:GAME_LANGUAGE,items:ITEMS.map(item=>item.name)})});
+ const local=parseOrders(text);
+ const r=await fetch(PARSE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,language:GAME_LANGUAGE,items:ITEMS.map(item=>item.name)}),signal:AbortSignal.timeout(9000)});
  if(!r.ok)throw Error("Parse server HTTP "+r.status);
  const data=await r.json();
- if(!data||!Array.isArray(data.orders))throw Error("Parse server returned no orders");
- return data.orders.map(orderFromServer).filter(Boolean);
+ if(!data||!Array.isArray(data.orders)||!data.orders.length)throw Error("Parse server returned no orders");
+ const orders=data.orders.map(row=>orderFromServer(row,local)).filter(Boolean);
+ if(!orders.length)throw Error("Parse server returned no orders");
+ return orders;
 }
 async function resolveOrders(text){
  if(!PARSE_URL)return parseOrders(text);
  try{return await parseOrdersFromServer(text)}
  catch(e){return parseOrders(text)}
+}
+function showParsingStatus(){
+ $("status").textContent="READING";
+ $("billingSubtitle").textContent="Prisha is reading your order…";
 }
 $("copyBtn").onclick=async()=>{const ok=await copyText(listText());$("copyBtn").textContent=ok?"Copied!":"Copy failed";setTimeout(()=>$("copyBtn").textContent="Copy list",1600)};
 function playCelebration(won,total){
@@ -218,7 +242,7 @@ $("finishBtn").onclick=async()=>{
   const rows=[];
   if(clips.length){
    billingStage(1);
-   for(const audio of clips){try{const text=await transcribe(audio);rows.push({text,orders:await resolveOrders(text)})}catch(e){rows.push({text:"Transcription error: "+e.message,orders:[]})}}
+   for(const audio of clips){try{const text=await transcribe(audio);showParsingStatus();rows.push({text,orders:await resolveOrders(text)})}catch(e){rows.push({text:"Transcription error: "+e.message,orders:[]})}}
   }
   billingStage(2);
   const basket=new Map();let sum=0;
