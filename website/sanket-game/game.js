@@ -1,4 +1,4 @@
-const SERVER="https://stlu-001.sanketptt.com";let BUDGET=1500;const HISTORY_KEY="sanket_prisha_shopper_history_v1";
+const SERVER="https://stlu-001.sanketptt.com";const PARSE_URL="";let BUDGET=1500;const HISTORY_KEY="sanket_prisha_shopper_history_v1";
 const CATEGORIES=[
 {title:"🍎 Fruits",subtitle:"Fresh and juicy picks",items:[
 ["apple","Red Apple","1 piece",25,["apple"],"🍎","photo-1560806887-1e4cd0b6cbd6"],
@@ -62,7 +62,8 @@ async function startRec(){if(recording||busy)return;try{stream=await navigator.m
 function stopRec(){if(recording&&rec?.state==="recording"){$("status").textContent="SAVING";$("pttLabel").textContent="SAVING…";$("pttHint").textContent="Prisha is saving your voice order";$("voiceFeedback").textContent="✨ Got it! Saving your order…";rec.stop()}}
 const ptt=$("ptt");ptt.addEventListener("contextmenu",e=>e.preventDefault());ptt.addEventListener("selectstart",e=>e.preventDefault());ptt.addEventListener("dragstart",e=>e.preventDefault());ptt.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();try{ptt.setPointerCapture(e.pointerId)}catch{}startRec()});["pointerup","pointercancel","lostpointercapture"].forEach(x=>ptt.addEventListener(x,e=>{e.preventDefault();stopRec()}));
 $("nextBtn").onclick=()=>{$("nextBtn").disabled=true;$("status").textContent="READY FOR NEXT ITEM"};
-async function transcribe(blob){const r=await fetch(SERVER+"/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav"},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()}
+function transcribeUrl(language){const base=SERVER+"/api/transcribe";const code=String(language||"").trim();if(!code||code==="auto")return base;return base+"?language="+encodeURIComponent(code)}
+async function transcribe(blob){const r=await fetch(transcribeUrl(GAME_LANGUAGE),{method:"POST",headers:{"Content-Type":"audio/wav"},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()}
 function parse(t){
  const s=String(t||"").toLowerCase().replace(/[₹,]/g," ").replace(/\s+/g," ").trim();
  if(!s)return null;
@@ -122,6 +123,69 @@ function parse(t){
  q=Math.max(.001,Math.min(100000,q));
  return {item,q,cost:item.price*q,label};
 }
+function splitTranscript(text){
+ return String(text||"").split(/\n+|[.!?।]+|[,，]|\band\b|\bthen\b|\baur\b|\bane\b|और|तथा|फिर|અને|પછી/gi).map(part=>part.trim()).filter(Boolean);
+}
+function spokenMeasure(segment){
+ const s=String(segment||"").toLowerCase();
+ const units=[
+  ["kg",/\b(\d+(?:\.\d+)?)\s*(?:kg|kgs|kilo|kilos|kilograms?)\b|(\d+(?:\.\d+)?)\s*(?:किलो|किलोग्राम|કિલો|કિલોગ્રામ)/],
+  ["g",/\b(\d+(?:\.\d+)?)\s*(?:g|grams?|gm)\b|(\d+(?:\.\d+)?)\s*(?:ग्राम|ગ્રામ)/],
+  ["pcs",/\b(\d+(?:\.\d+)?)\s*(?:pieces?|pcs?|pc)\b|(\d+(?:\.\d+)?)\s*(?:पीस|नग|પીસ|નંગ)/],
+  ["dozen",/\b(\d+(?:\.\d+)?)\s*dozens?\b|(\d+(?:\.\d+)?)\s*(?:दर्जन|ડઝન)/],
+  ["l",/\b(\d+(?:\.\d+)?)\s*(?:l|litres?|liters?)\b|(\d+(?:\.\d+)?)\s*(?:लीटर|લિટર)/],
+  ["ml",/\b(\d+(?:\.\d+)?)\s*(?:ml|millilitres?|milliliters?)\b|(\d+(?:\.\d+)?)\s*(?:मिलीलीटर|મિલીલીટર)/],
+  ["pack",/\b(\d+(?:\.\d+)?)\s*(?:packs?|packets?|pkt)\b|(\d+(?:\.\d+)?)\s*(?:पैकेट|પેકેટ)/]
+ ];
+ for(const [unit,re] of units){
+  const m=s.match(re);
+  if(m)return {q:Number(m[1]||m[2]),unit};
+ }
+ const n=s.match(/\d+(?:\.\d+)?/);
+ return n?{q:Number(n[0]),unit:""}:null;
+}
+function orderFromParse(found,segment){
+ if(!found||!found.item)return null;
+ const spoken=spokenMeasure(segment);
+ const unit=spoken&&spoken.unit?spoken.unit:found.item.unit;
+ const q=spoken&&Number.isFinite(spoken.q)?spoken.q:(found.q||1);
+ const packs=found.cost!=null?found.q:q;
+ const cost=found.cost!=null?found.cost:found.item.price*packs;
+ const label=spoken&&spoken.unit?q+" "+unit:(found.label||(q+" "+unit));
+ return {item:found.item,q,unit,packs,cost,label};
+}
+function parseOrders(text){
+ const orders=[];
+ for(const segment of splitTranscript(text)){
+  const order=orderFromParse(parse(segment),segment);
+  if(order)orders.push(order);
+ }
+ return orders;
+}
+function catalogItem(name){
+ const key=String(name||"").trim().toLowerCase();
+ return ITEMS.find(item=>item.id===key||item.name.toLowerCase()===key)||null;
+}
+function orderFromServer(row){
+ const item=catalogItem(row&&row.item);
+ if(!item)return null;
+ const quantity=Number(row.quantity);
+ const unit=String((row&&row.unit)||"").trim();
+ const phrase=[Number.isFinite(quantity)?quantity:"",unit,item.name].filter(Boolean).join(" ");
+ return orderFromParse(parse(phrase),phrase);
+}
+async function parseOrdersFromServer(text){
+ const r=await fetch(PARSE_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,language:GAME_LANGUAGE,items:ITEMS.map(item=>item.name)})});
+ if(!r.ok)throw Error("Parse server HTTP "+r.status);
+ const data=await r.json();
+ if(!data||!Array.isArray(data.orders))throw Error("Parse server returned no orders");
+ return data.orders.map(orderFromServer).filter(Boolean);
+}
+async function resolveOrders(text){
+ if(!PARSE_URL)return parseOrders(text);
+ try{return await parseOrdersFromServer(text)}
+ catch(e){return parseOrders(text)}
+}
 $("copyBtn").onclick=async()=>{const ok=await copyText(listText());$("copyBtn").textContent=ok?"Copied!":"Copy failed";setTimeout(()=>$("copyBtn").textContent="Copy list",1600)};
 function playCelebration(won,total){
 const margin=BUDGET-total,goodMargin=won&&margin>=BUDGET*.1;
@@ -154,12 +218,12 @@ $("finishBtn").onclick=async()=>{
   const rows=[];
   if(clips.length){
    billingStage(1);
-   for(const audio of clips){try{const text=await transcribe(audio);rows.push({text,order:parse(text)})}catch(e){rows.push({text:"Transcription error: "+e.message,order:null})}}
+   for(const audio of clips){try{const text=await transcribe(audio);rows.push({text,orders:await resolveOrders(text)})}catch(e){rows.push({text:"Transcription error: "+e.message,orders:[]})}}
   }
   billingStage(2);
   const basket=new Map();let sum=0;
   for(const x of ITEMS)if(selected[x.id]){const q=selected[x.id];basket.set(x.id,{name:x.name,emoji:x.emoji,q,total:x.price*q,details:[q+" × "+x.unit]});sum+=x.price*q}
-  for(const r of rows)if(r.order){const x=r.order.item,q=r.order.q,old=basket.get(x.id)||{name:x.name,emoji:x.emoji,q:0,total:0,details:[]};old.q+=q;old.total+=r.order.cost;old.details.push(r.order.label);basket.set(x.id,old);sum+=r.order.cost}
+  for(const r of rows)for(const order of r.orders||[]){const x=order.item,q=order.packs,old=basket.get(x.id)||{name:x.name,emoji:x.emoji,q:0,total:0,details:[]};old.q+=q;old.total+=order.cost;old.details.push(order.label);basket.set(x.id,old);sum+=order.cost}
   await new Promise(resolve=>setTimeout(resolve,550));
   billingStage(3);$("billingTitle").textContent=billingText("done");$("billingSubtitle").textContent=billingText("done");
   $("billingProgressFill").style.width="100%";
@@ -167,10 +231,10 @@ $("finishBtn").onclick=async()=>{
   await new Promise(resolve=>setTimeout(resolve,700));
   hideBilling();hide("round");hide("pttDock");show("result");
   const won=sum<=BUDGET&&basket.size>0;lastReportData={player,total:sum,budget:BUDGET,won,items:Array.from(basket.values()).map(x=>({...x}))};playCelebration(won,sum);
-  $("cart").innerHTML=Array.from(basket.values()).map(x=>'<div class="product-card"><div class="product-photo"><span class="fallback">'+(x.emoji||'🛍️')+'</span></div><div class="product-info"><div class="product-name">'+x.name+' · '+(x.details||[x.q+' packs']).join(', ')+'</div><div class="product-price">'+money(x.total)+'</div></div></div>').join("")+rows.map(r=>'<div class="product-card"><div class="product-info"><span>'+(r.text||"No speech")+'</span><b>'+(r.order?"Voice accepted":"Not recognised")+'</b></div></div>').join("");
+  $("cart").innerHTML=Array.from(basket.values()).map(x=>'<div class="product-card"><div class="product-photo"><span class="fallback">'+(x.emoji||'🛍️')+'</span></div><div class="product-info"><div class="product-name">'+x.name+' · '+(x.details||[x.q+' packs']).join(', ')+'</div><div class="product-price">'+money(x.total)+'</div></div></div>').join("")+rows.flatMap(r=>(r.orders&&r.orders.length?r.orders.map(order=>'<div class="product-card"><div class="product-info"><span>'+(r.text||"No speech")+'</span><b>'+order.item.name+" · "+order.label+'</b></div></div>'):['<div class="product-card"><div class="product-info"><span>'+(r.text||"No speech")+'</span><b>Not recognised</b></div></div>'])).join("");
   $("total").textContent=money(sum);$("total").parentElement.classList.toggle("near-total",sum>=BUDGET*.9&&sum<=BUDGET);
   $("message").textContent=sum>BUDGET?"Over budget — you lost.":won?"Within your budget — you win!":"No valid items were accepted.";
-  const saved=saveHistory({player,total:sum,won,playedAt:new Date().toISOString(),orders:[...Array.from(basket.values()).map(x=>({transcript:x.name,accepted:true,item:x.name,quantity:x.details?.join(", ")||String(x.q)})),...rows.map(r=>({transcript:r.text,accepted:!!r.order,item:r.order?.item.name||"",quantity:r.order?.q||0}))]});
+  const saved=saveHistory({player,total:sum,won,playedAt:new Date().toISOString(),orders:[...Array.from(basket.values()).map(x=>({transcript:x.name,accepted:true,item:x.name,quantity:x.details?.join(", ")||String(x.q)})),...rows.flatMap(r=>(r.orders&&r.orders.length?r.orders.map(order=>({transcript:r.text,accepted:true,item:order.item.name,quantity:order.q+" "+order.unit})):[{transcript:r.text,accepted:false,item:"",quantity:0}]))]});
   $("message").textContent+=(saved?" Game saved in this tab's session history.":" Game history could not be saved.");
  }catch(e){hideBilling();$("status").textContent="ERROR";alert("Could not prepare the bill. Please try again.");}
  finally{hideBilling();busy=false;$("finishBtn").disabled=!(Object.keys(selected).length||clips.length)}
@@ -271,6 +335,7 @@ updateBudget=function(extra=0){oldUpdateBudget(extra);if(GAME_LANGUAGE!=="en"){$
 const oldParse=parse;
 parse=function(t){const found=oldParse(t);if(found)return found;const s=String(t||"").toLowerCase();for(const item of ITEMS){const words=(GAME_SPOKEN[GAME_LANGUAGE]||{})[item.id]||[];for(const word of words){const at=s.indexOf(word);if(at>=0){const before=s.slice(0,at).trim().split(/\s+/).pop();const nums={one:1,two:2,three:3};let q=/^\d+$/.test(before)?Math.max(1,Math.min(99,Number(before))):1;if(GAME_LANGUAGE==="hi"&&/दो|दोनो/.test(before))q=2;if(GAME_LANGUAGE==="gu"&&/બે/.test(before))q=2;return {item,q}}}}return null};
 const oldTranscribe=transcribe;
-transcribe=async function(blob){const r=await fetch(SERVER+"/api/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav","X-Sanket-Language":GAME_LANGUAGE},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()};
+transcribe=async function(blob){const r=await fetch(transcribeUrl(GAME_LANGUAGE),{method:"POST",headers:{"Content-Type":"audio/wav","X-Sanket-Language":GAME_LANGUAGE},body:blob});if(!r.ok)throw Error("Transcription server HTTP "+r.status);return String((await r.json()).text||"").trim()};
 const oldPlayCelebration=playCelebration;
 playCelebration=function(won,total){oldPlayCelebration(won,total);if(GAME_LANGUAGE!=="en"){$("resultTitle").textContent=gameT(won?"winTitle":"loseTitle");$("resultMessage").textContent=won?(total>=BUDGET*.9?gameT("near"):gameT("great")):gameT("try")}};
+window.parseOrders=parseOrders;
