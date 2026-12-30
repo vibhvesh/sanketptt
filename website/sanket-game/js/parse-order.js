@@ -1,5 +1,6 @@
 import { ITEMS, catalogItemById, catalogPayload } from "./catalog.js";
 import { PARSE_TIMEOUT_MS, parseOrderUrl, timeoutSignal } from "./config.js";
+import { priceSpokenQuantity } from "./units.js";
 
 function lookupShelfItem(row) {
   if (!row || typeof row !== "object") return null;
@@ -53,14 +54,17 @@ export function orderFromServerRow(row) {
   if (!item) return null;
   const quantity = normalizeQuantity(row.quantity != null ? row.quantity : row.q);
   const unit = String(row.unit || item.unit).trim() || item.unit;
+  const priced = priceSpokenQuantity(item, quantity, unit);
   return {
     id: item.id,
     item,
     q: quantity,
-    packs: quantity,
+    packs: priced.packs,
     unit,
-    cost: item.price * quantity,
-    label: quantity + " " + unit,
+    cost: priced.cost,
+    amountBase: priced.amountBase,
+    kind: priced.kind,
+    label: priced.label,
     source: "ai",
   };
 }
