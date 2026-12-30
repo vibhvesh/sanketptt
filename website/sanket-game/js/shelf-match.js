@@ -18,30 +18,37 @@ const UNIT_RULES = [
   { re: /^(dozen|dozens|दर्जन|ડઝન)$/i, kind: "dozen", factor: 1, label: "dozen" },
 ];
 
-function levenshtein(a, b) {
+function damerauLevenshtein(a, b) {
   const left = String(a || "");
   const right = String(b || "");
   if (left === right) return 0;
-  if (!left.length) return right.length;
-  if (!right.length) return left.length;
-  const prev = Array.from({ length: right.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= left.length; i++) {
-    let last = i - 1;
-    prev[0] = i;
-    for (let j = 1; j <= right.length; j++) {
-      const next = left[i - 1] === right[j - 1] ? last : Math.min(last, prev[j], prev[j - 1]) + 1;
-      last = prev[j];
-      prev[j] = next;
+  const rows = left.length + 1;
+  const cols = right.length + 1;
+  const dist = Array.from({ length: rows }, () => Array(cols).fill(0));
+  for (let i = 0; i < rows; i++) dist[i][0] = i;
+  for (let j = 0; j < cols; j++) dist[0][j] = j;
+  for (let i = 1; i < rows; i++) {
+    for (let j = 1; j < cols; j++) {
+      const cost = left[i - 1] === right[j - 1] ? 0 : 1;
+      dist[i][j] = Math.min(
+        dist[i - 1][j] + 1,
+        dist[i][j - 1] + 1,
+        dist[i - 1][j - 1] + cost
+      );
+      if (i > 1 && j > 1 && left[i - 1] === right[j - 2] && left[i - 2] === right[j - 1]) {
+        dist[i][j] = Math.min(dist[i][j], dist[i - 2][j - 2] + 1);
+      }
     }
   }
-  return prev[right.length];
+  return dist[left.length][right.length];
 }
 
 function closeEnough(token, word) {
   if (!token || !word) return false;
   if (token === word) return true;
-  if (word.length >= 5 && levenshtein(token, word) <= 1) return true;
-  if (word.length >= 8 && levenshtein(token, word) <= 2) return true;
+  const distance = damerauLevenshtein(token, word);
+  if (word.length >= 5 && distance <= 1) return true;
+  if (word.length >= 6 && distance <= 2) return true;
   return false;
 }
 

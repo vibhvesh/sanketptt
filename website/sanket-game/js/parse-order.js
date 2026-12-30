@@ -13,7 +13,32 @@ function lookupShelfItem(row) {
   const exact = ITEMS.find((item) => item.name === name);
   if (exact) return exact;
   const lower = name.toLowerCase();
-  return ITEMS.find((item) => item.id === lower || item.name.toLowerCase() === lower) || null;
+  const byIdOrName = ITEMS.find((item) => item.id === lower || item.name.toLowerCase() === lower);
+  if (byIdOrName) return byIdOrName;
+  return ITEMS.find((item) => {
+    const tokens = [item.id, item.name.toLowerCase(), ...(item.words || [])];
+    return tokens.some((token) => token.length >= 4 && damerauClose(lower, token));
+  }) || null;
+}
+
+function damerauClose(left, right) {
+  if (left === right) return true;
+  if (Math.abs(left.length - right.length) > 2) return false;
+  const a = left;
+  const b = right;
+  const dist = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+  for (let i = 0; i <= a.length; i++) dist[i][0] = i;
+  for (let j = 0; j <= b.length; j++) dist[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      dist[i][j] = Math.min(dist[i - 1][j] + 1, dist[i][j - 1] + 1, dist[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        dist[i][j] = Math.min(dist[i][j], dist[i - 2][j - 2] + 1);
+      }
+    }
+  }
+  return dist[a.length][b.length] <= (Math.max(a.length, b.length) >= 6 ? 2 : 1);
 }
 
 function normalizeQuantity(value) {

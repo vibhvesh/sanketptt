@@ -3,7 +3,7 @@ export const TRANSCRIBE_SERVER = "https://stlu-001.sanketptt.com";
 export const TRANSCRIBE_PATH = "/api/transcribe";
 export const PARSE_ORDER_PATH = "/api/parse-order";
 export const TRANSCRIBE_TIMEOUT_MS = 45000;
-export const PARSE_TIMEOUT_MS = 12000;
+export const PARSE_TIMEOUT_MS = 20000;
 export const HISTORY_KEY = "sanket_prisha_shopper_history_v1";
 
 export function transcribeUrl(language) {

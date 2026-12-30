@@ -25,6 +25,8 @@ The browser expects these endpoints on `https://stlu-001.sanketptt.com`:
 
 If Gujarati speech or a long shelf list returns an empty `orders` array, the game uses the local matcher. Improving that parser is a server change, not a client key.
 
+The live parser is already deployed on the STLU VPS at `/opt/parse-order` and uses local Ollama `qwen2.5:1.5b`. Proposed server fixes for shelf-aware prompting, misspellings, the `idx_after` crash, and timeouts are in `backend/parse-order/`.
+
 ## Session-only game history
 
 Completed games are stored in the browser's `sessionStorage`, scoped to the current tab session. History is not sent to a game database.
