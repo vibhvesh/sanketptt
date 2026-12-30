@@ -1,0 +1,2 @@
+# The proposed service uses only the Python standard library.
+# Runtime dependency on the VPS: local Ollama with qwen2.5:1.5b.
