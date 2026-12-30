@@ -9,7 +9,7 @@ Live web game: https://vibhvesh.github.io/sanketptt/sanket-game/
 1. Hold-to-talk records audio and converts it to mono 16 kHz WAV (`js/audio.js`).
 2. The WAV is posted to Sanket Transcribe at `https://stlu-001.sanketptt.com/api/transcribe` (`js/transcribe.js`). The game does not use OpenAI, browser SpeechRecognition, or any other speech service.
 3. The raw transcript is sent to `https://stlu-001.sanketptt.com/api/parse-order` with the current shelf list (`js/parse-order.js`). That server step corrects misheard words and maps them to shelf products.
-4. If the parser fails or returns nothing usable, `js/shelf-match.js` falls back to local alias and fuzzy matching. When the server returns shelf items named in the utterance, those results are used as-is and are not merged with extra local matches.
+4. If the parser fails or returns nothing usable, `js/shelf-match.js` falls back to local alias and fuzzy matching. Long orders are split on commas, `and`, `aur`, `phir`, and Hindi `और`. If the server returns some items but the utterance clearly names others it missed, the client adds only those explicitly named missing items.
 5. Prices convert spoken units onto the catalog pack (`js/units.js`). 600 g of a 500 g item is billed as 1.2 packs, and repeated lines for the same product are shown as one combined quantity.
 
 The transcript and matched items are shown as soon as the player releases the talk button. Checkout reuses those results.
