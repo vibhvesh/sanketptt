@@ -86,7 +86,7 @@ const ITEMS = CATEGORIES.flatMap((category) =>
   }))
 );
 const SPOKEN_ALIASES = {
-  apple: ["apple", "apples", "seb", "सेब", "સફરજન"],
+  apple: ["apple", "apples", "app", "seb", "सेब", "સફરજન"],
   banana: ["banana", "bananas", "kela", "kele", "केला", "केले", "કેળાં", "કેળા", "કેળું"],
   orange: ["orange", "oranges", "santra", "संतरा", "સંતરું"],
   mango: ["mango", "mangoes", "aam", "आम", "કેરી"],
@@ -132,6 +132,149 @@ function catalogPayload() {
     unit: item.unit,
     aliases: SPOKEN_ALIASES[item.id] || item.words || [],
   }));
+}
+
+
+/* js/units.js */
+/** Catalog pack sizes and spoken-unit conversion for shelf pricing. */
+const UNIT_RULES = [
+  { re: /^(g|gram|grams|gm|ग्राम|ગ્રામ)$/i, kind: "mass", factor: 1, label: "g" },
+  { re: /^(kg|kgs|kilo|kilos|kilogram|kilograms|किलो|किलोग्राम|કિલો|કિલોગ્રામ)$/i, kind: "mass", factor: 1000, label: "kg" },
+  { re: /^(ml|millilitre|milliliter|मिलीलीटर|મિલીલીટર)$/i, kind: "volume", factor: 1, label: "ml" },
+  { re: /^(l|lt|litre|liter|litres|liters|लीटर|લિટર)$/i, kind: "volume", factor: 1000, label: "litre" },
+  { re: /^(packet|packets|pack|packs|pkt|पैकेट|પેકેટ)$/i, kind: "pack", factor: 1, label: "pack" },
+  { re: /^(piece|pieces|pc|pcs|item|items|नग|पीस|નંગ|પીસ)$/i, kind: "count", factor: 1, label: "pcs" },
+  { re: /^(dozen|dozens|दर्जन|ડઝન)$/i, kind: "dozen", factor: 12, label: "dozen" },
+];
+
+const UNIT_TOKEN = /^(g|gram|grams|gm|kg|kgs|kilo|kilos|ml|l|lt|litre|liter|litres|liters|packet|packets|pack|packs|pkt|piece|pieces|pc|pcs|item|items|dozen|dozens)$/i;
+function isUnitToken(token) {
+  return UNIT_TOKEN.test(String(token || "").trim());
+}
+function matchUnitRule(token) {
+  const text = String(token || "").trim();
+  if (!text) return null;
+  return UNIT_RULES.find((rule) => rule.re.test(text)) || null;
+}
+function catalogBase(item) {
+  const match = String(item && item.unit || "").toLowerCase().match(/([\d.]+)\s*(kg|g|gm|gram|ml|l|litre|liter|dozen|piece|pack|loaf|bar|bicycle|scooter|bike|car|suv)/);
+  if (!match) return { value: 1, kind: "pack", label: String(item && item.unit || "pack") };
+  let value = Number(match[1]) || 1;
+  const unit = match[2];
+  if (unit === "kg") return { value: value * 1000, kind: "mass", label: "g" };
+  if (["g", "gm", "gram"].includes(unit)) return { value, kind: "mass", label: "g" };
+  if (unit === "ml") return { value, kind: "volume", label: "ml" };
+  if (["l", "litre", "liter"].includes(unit)) return { value: value * 1000, kind: "volume", label: "ml" };
+  if (unit === "dozen") return { value: value * 12, kind: "count", label: "pcs" };
+  if (["piece", "bicycle", "scooter", "bike", "car", "suv"].includes(unit)) return { value, kind: "count", label: "pcs" };
+  return { value, kind: "pack", label: unit };
+}
+function parseSpokenUnit(unitText) {
+  const text = String(unitText || "").trim().toLowerCase();
+  if (!text) return null;
+  const numbered = text.match(/^([\d.]+)\s*(.+)$/);
+  if (numbered) {
+    const inner = matchUnitRule(numbered[2]) || catalogUnitFromWord(numbered[2]);
+    if (!inner) return null;
+    return { ...inner, factor: inner.factor * (Number(numbered[1]) || 1) };
+  }
+  return matchUnitRule(text) || catalogUnitFromWord(text);
+}
+
+function catalogUnitFromWord(word) {
+  const text = String(word || "").trim().toLowerCase();
+  if (["loaf", "bar"].includes(text)) return { kind: "pack", factor: 1, label: text };
+  if (["bicycle", "scooter", "bike", "car", "suv"].includes(text)) return { kind: "count", factor: 1, label: "pcs" };
+  return null;
+}
+
+function clampPacks(packs) {
+  if (!Number.isFinite(packs) || packs <= 0) return 0.001;
+  return Math.max(0.001, Math.min(100000, packs));
+}
+
+function trimNumber(value) {
+  const rounded = Math.round(value * 1000) / 1000;
+  return String(rounded).replace(/\.0+$/, "").replace(/(\.\d*?)0+$/, "$1");
+}
+function formatBaseAmount(kind, amountBase, fallbackLabel) {
+  const amount = Number(amountBase) || 0;
+  if (kind === "mass") {
+    if (amount >= 1000) return trimNumber(amount / 1000) + " kg";
+    return trimNumber(amount) + " g";
+  }
+  if (kind === "volume") {
+    if (amount >= 1000) return trimNumber(amount / 1000) + " litre";
+    return trimNumber(amount) + " ml";
+  }
+  if (kind === "count") return trimNumber(amount) + " pcs";
+  return fallbackLabel || trimNumber(amount) + " pack";
+}
+function formatSpokenAmount(quantity, unit) {
+  const amount = Number(quantity);
+  const rule = parseSpokenUnit(unit);
+  if (!Number.isFinite(amount) || !rule) return trimNumber(amount || 0) + (unit ? " " + unit : "");
+  if (rule.kind === "dozen") return trimNumber(amount) + " dozen";
+  if (rule.kind === "pack") return trimNumber(amount) + " " + rule.label + (amount === 1 ? "" : "s");
+  if (rule.label === "pcs") return trimNumber(amount) + " pcs";
+  return trimNumber(amount) + " " + rule.label;
+}
+
+/**
+ * Convert a spoken quantity into catalog packs and a billable cost.
+ * Carrot is ₹30 per 500 g, so 600 g is 1.2 packs = ₹36.
+ */
+function priceSpokenQuantity(item, quantity, unitText) {
+  const qty = Number(quantity);
+  const amount = Number.isFinite(qty) && qty > 0 ? qty : 1;
+  const base = catalogBase(item);
+  const spoken = parseSpokenUnit(unitText) || parseSpokenUnit(item.unit) || { kind: base.kind, factor: base.value, label: base.label };
+  let packs = amount;
+  let amountBase = amount * (spoken.factor || 1);
+  let kind = spoken.kind === "dozen" ? "count" : spoken.kind;
+
+  if (spoken.kind === "dozen") {
+    amountBase = amount * 12;
+    packs = amountBase / (base.kind === "count" ? base.value : 1);
+    kind = "count";
+  } else if (spoken.kind === base.kind || (spoken.kind === "dozen" && base.kind === "count")) {
+    packs = (amount * spoken.factor) / base.value;
+    amountBase = amount * spoken.factor;
+    kind = base.kind;
+  } else if (spoken.kind === "count") {
+    packs = base.kind === "count" ? amount / base.value : amount;
+    amountBase = base.kind === "count" ? amount : packs * base.value;
+    kind = base.kind === "count" ? "count" : base.kind;
+  } else if (spoken.kind === "pack") {
+    packs = amount;
+    amountBase = amount;
+    kind = "pack";
+  } else {
+    packs = amount;
+    amountBase = amount * base.value;
+    kind = base.kind;
+  }
+
+  packs = clampPacks(packs);
+  return {
+    packs,
+    cost: item.price * packs,
+    amountBase,
+    kind,
+    label: formatSpokenAmount(amount, spoken.label === "pcs" ? "pcs" : (parseSpokenUnit(unitText) ? unitText : item.unit)),
+  };
+}
+function combinePacks(item, packs) {
+  const base = catalogBase(item);
+  const totalPacks = clampPacks(packs);
+  const amountBase = totalPacks * base.value;
+  return {
+    packs: totalPacks,
+    amountBase,
+    kind: base.kind,
+    label: formatBaseAmount(base.kind, amountBase, trimNumber(totalPacks) + " × " + item.unit),
+    cost: item.price * totalPacks,
+  };
 }
 
 
@@ -309,6 +452,7 @@ async function transcribeWav(blob, language) {
 /* js/parse-order.js */
 
 
+
 function lookupShelfItem(row) {
   if (!row || typeof row !== "object") return null;
   const id = String(row.id || row.productId || row.product_id || "").trim();
@@ -361,14 +505,17 @@ function orderFromServerRow(row) {
   if (!item) return null;
   const quantity = normalizeQuantity(row.quantity != null ? row.quantity : row.q);
   const unit = String(row.unit || item.unit).trim() || item.unit;
+  const priced = priceSpokenQuantity(item, quantity, unit);
   return {
     id: item.id,
     item,
     q: quantity,
-    packs: quantity,
+    packs: priced.packs,
     unit,
-    cost: item.price * quantity,
-    label: quantity + " " + unit,
+    cost: priced.cost,
+    amountBase: priced.amountBase,
+    kind: priced.kind,
+    label: priced.label,
     source: "ai",
   };
 }
@@ -414,6 +561,7 @@ async function correctAndMatchOrder(text, language) {
 /* js/shelf-match.js */
 
 
+
 const NUMBER_WORDS = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12, twenty: 20, thirty: 30, forty: 40, fifty: 50, hundred: 100,
@@ -421,15 +569,11 @@ const NUMBER_WORDS = {
   "એક": 1, "બે": 2, "ત્રણ": 3, "ચાર": 4, "પાંચ": 5, "છ": 6, "સાત": 7, "આઠ": 8, "નવ": 9, "દસ": 10, "વીસ": 20, "પચાસ": 50,
 };
 
-const UNIT_RULES = [
-  { re: /^(g|gram|grams|gm|ग्राम|ગ્રામ)$/i, kind: "mass", factor: 1, label: "g" },
-  { re: /^(kg|kgs|kilo|kilos|kilogram|kilograms|किलो|किलोग्राम|કિલો|કિલોગ્રામ)$/i, kind: "mass", factor: 1000, label: "kg" },
-  { re: /^(ml|millilitre|milliliter|मिलीलीटर|મિલીલીટર)$/i, kind: "volume", factor: 1, label: "ml" },
-  { re: /^(l|lt|litre|liter|litres|liters|लीटर|લિટર)$/i, kind: "volume", factor: 1000, label: "litre" },
-  { re: /^(packet|packets|pack|packs|pkt|पैकेट|પેકેટ)$/i, kind: "pack", factor: 1, label: "pack" },
-  { re: /^(piece|pieces|pc|pcs|item|items|नग|पीस|નંગ|પીસ)$/i, kind: "count", factor: 1, label: "pcs" },
-  { re: /^(dozen|dozens|दर्जन|ડઝન)$/i, kind: "dozen", factor: 1, label: "dozen" },
-];
+const UNIT_WORDS = new Set([
+  "g", "gram", "grams", "gm", "kg", "kgs", "kilo", "kilos", "kilogram", "kilograms",
+  "ml", "l", "lt", "litre", "liter", "litres", "liters", "packet", "packets", "pack", "packs",
+  "pkt", "piece", "pieces", "pc", "pcs", "item", "items", "dozen", "dozens", "cagey",
+]);
 
 function damerauLevenshtein(a, b) {
   const left = String(a || "");
@@ -459,6 +603,7 @@ function damerauLevenshtein(a, b) {
 function closeEnough(token, word) {
   if (!token || !word) return false;
   if (token === word) return true;
+  if (isUnitToken(token) || UNIT_WORDS.has(token)) return false;
   const distance = damerauLevenshtein(token, word);
   if (word.length >= 5 && distance <= 1) return true;
   if (word.length >= 6 && distance <= 2) return true;
@@ -470,6 +615,14 @@ function aliasesFor(item) {
   return [...new Set([item.id, item.name.toLowerCase(), ...(item.words || []), ...extra].map((value) => String(value).toLowerCase()))];
 }
 
+function aliasInText(haystack, alias) {
+  if (!alias) return false;
+  if (/^[a-z]+$/.test(alias) && alias.length <= 4) {
+    return new RegExp("\\b" + alias + "\\b").test(haystack);
+  }
+  return haystack.includes(alias);
+}
+
 function findItem(text) {
   const haystack = String(text || "").toLowerCase();
   let best = null;
@@ -477,7 +630,7 @@ function findItem(text) {
   for (const item of ITEMS) {
     for (const alias of aliasesFor(item)) {
       if (!alias) continue;
-      if (haystack.includes(alias) && alias.length > bestLen) {
+      if (aliasInText(haystack, alias) && alias.length > bestLen) {
         best = item;
         bestLen = alias.length;
       }
@@ -496,37 +649,50 @@ function findItem(text) {
   return null;
 }
 
-function catalogBase(item) {
-  const match = String(item.unit || "").toLowerCase().match(/([\d.]+)\s*(kg|g|gm|gram|ml|l|litre|liter|dozen|piece|pack|loaf|bar|bicycle|scooter|bike|car|suv)/);
-  if (!match) return { value: 1, kind: "pack" };
-  let value = Number(match[1]) || 1;
-  const unit = match[2];
-  if (unit === "kg") return { value: value * 1000, kind: "mass" };
-  if (["g", "gm", "gram"].includes(unit)) return { value, kind: "mass" };
-  if (unit === "ml") return { value, kind: "volume" };
-  if (["l", "litre", "liter"].includes(unit)) return { value: value * 1000, kind: "volume" };
-  if (unit === "dozen") return { value: value * 12, kind: "count" };
-  if (["piece", "bicycle", "scooter", "bike", "car", "suv"].includes(unit)) return { value, kind: "count" };
-  return { value, kind: "pack" };
+/** True when the utterance actually names this shelf item or one of its aliases. */
+function utteranceMentionsItem(text, item) {
+  if (!item) return false;
+  const haystack = normalizeTranscript(text).toLowerCase();
+  if (!haystack) return false;
+  for (const alias of aliasesFor(item)) {
+    if (aliasInText(haystack, alias)) return true;
+  }
+  const tokens = haystack.match(/[a-z]+|[\u0900-\u097F]+|[\u0A80-\u0AFF]+/g) || [];
+  for (const alias of aliasesFor(item)) {
+    if (!/^[a-z]+$/.test(alias) || alias.length < 4) continue;
+    if (tokens.some((token) => closeEnough(token, alias) || closeEnough(token.replace(/s$/, ""), alias))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const ROMAN_NUMBER_WORDS = { ek: 1, do: 2, teen: 3, char: 4, paanch: 5, panch: 5, be: 2 };
+function normalizeTranscript(text) {
+  return String(text || "")
+    .replace(/\b20p\b/gi, "2 pcs")
+    .replace(/\b(\d+)\s*p\b/gi, "$1 pcs")
+    .replace(/\b(cagey|kaygee|kejee|kagee)\b/gi, "kg")
+    .replace(/[₹,]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
 function parseSegment(segment, language) {
-  const text = String(segment || "").toLowerCase().replace(/[₹,]/g, " ").replace(/\s+/g, " ").trim();
+  const text = normalizeTranscript(segment).toLowerCase();
   if (!text) return null;
   const item = findItem(text);
-  if (!item) return null;
+  if (!item || !utteranceMentionsItem(text, item)) return null;
   const tokens = text.match(/\d+(?:\.\d+)?|[a-z]+|[\u0900-\u097F]+|[\u0A80-\u0AFF]+/g) || [];
   let amount = null;
   let unit = null;
   let count = null;
-  const words = language === "hi" || language === "gu" ? { ...NUMBER_WORDS, ...ROMAN_NUMBER_WORDS } : NUMBER_WORDS;
+  const words = { ...NUMBER_WORDS, ...ROMAN_NUMBER_WORDS };
   for (let i = 0; i < tokens.length; i++) {
     const raw = tokens[i];
     const number = /^\d/.test(raw) ? Number(raw) : words[raw];
     if (!number || !Number.isFinite(number)) continue;
-    const nextUnit = UNIT_RULES.find((rule) => rule.re.test(tokens[i + 1] || ""));
+    const nextUnit = matchUnitRule(tokens[i + 1] || "") || UNIT_RULES.find((rule) => rule.re.test(tokens[i + 1] || ""));
     if (nextUnit) {
       amount = number;
       unit = nextUnit;
@@ -535,46 +701,55 @@ function parseSegment(segment, language) {
     if (count === null) count = number;
   }
   const base = catalogBase(item);
-  let packs = count === null ? 1 : count;
-  let label = packs + " × " + item.unit;
+  let quantity = count === null ? 1 : count;
+  let spokenUnit = item.unit;
   if (amount !== null && unit) {
-    if (unit.kind === "pack") {
-      packs = amount;
-      label = amount + " " + unit.label + (amount === 1 ? "" : "s");
-    } else if (unit.kind === "dozen") {
-      packs = (amount * 12) / (base.kind === "count" ? base.value : 1);
-      label = amount + " dozen";
-    } else if (unit.kind === base.kind) {
-      packs = (amount * unit.factor) / base.value;
-      label = amount + " " + unit.label;
-    } else if (unit.kind === "count") {
-      packs = amount / (base.kind === "count" ? base.value : 1);
-      label = amount + " pcs";
-    } else {
-      packs = amount;
-      label = amount + " " + unit.label;
-    }
+    quantity = amount;
+    spokenUnit = unit.label;
   } else if (count !== null && base.kind === "count" && base.value === 12) {
-    packs = count / 12;
-    label = count + " pcs";
+    quantity = count;
+    spokenUnit = "pcs";
+  } else if (count !== null) {
+    quantity = count;
+    spokenUnit = base.kind === "count" ? "pcs" : item.unit;
   }
-  packs = Math.max(0.001, Math.min(100000, packs));
+  const priced = priceSpokenQuantity(item, quantity, spokenUnit);
   return {
     id: item.id,
     item,
-    q: packs,
-    packs,
-    unit: item.unit,
-    cost: item.price * packs,
-    label,
+    q: quantity,
+    packs: priced.packs,
+    unit: spokenUnit,
+    cost: priced.cost,
+    amountBase: priced.amountBase,
+    kind: priced.kind,
+    label: priced.label,
     source: "local",
   };
 }
+
+function looksLikeQuantityOnly(segment) {
+  const text = normalizeTranscript(segment).toLowerCase();
+  if (!text || findItem(text)) return false;
+  return /\d/.test(text) || Object.keys(NUMBER_WORDS).some((word) => new RegExp("\\b" + word + "\\b", "i").test(text));
+}
 function splitTranscript(text) {
-  return String(text || "")
+  const parts = normalizeTranscript(text)
     .split(/\n+|[.!?।]+|[,，]|\band\b|\bthen\b|\baur\b|\bane\b|और|तथा|फिर|અને|પછી/gi)
     .map((part) => part.trim())
     .filter(Boolean);
+  const merged = [];
+  let pending = "";
+  for (const part of parts) {
+    if (looksLikeQuantityOnly(part)) {
+      pending = pending ? pending + " " + part : part;
+      continue;
+    }
+    merged.push((pending + " " + part).trim());
+    pending = "";
+  }
+  if (pending) merged.push(pending);
+  return merged;
 }
 
 /** Local fuzzy / alias matcher used when the AI parser is unavailable. */
@@ -584,40 +759,43 @@ function matchShelfLocally(text, language) {
     const order = parseSegment(segment, language);
     if (order) orders.push(order);
   }
-  return orders;
+  return orders.filter((order) => utteranceMentionsItem(text, order.item));
 }
-function mergeOrders(primary, fallback) {
-  const merged = (primary || []).slice();
-  const seen = new Set(merged.map((order) => order.id || (order.item && order.item.id)));
-  for (const order of fallback || []) {
-    const id = order && (order.id || (order.item && order.item.id));
-    if (!id || seen.has(id)) continue;
-    merged.push(order);
-    seen.add(id);
-  }
-  return merged;
+function keepMentionedOrders(text, orders) {
+  return (orders || []).filter((order) => utteranceMentionsItem(text, order && order.item));
 }
 
 /**
- * Prefer the server AI correction, then fill gaps with the local shelf matcher.
+ * Server parse-order results are authoritative when they contain shelf items
+ * named in the utterance. Local matching is only a fallback.
  */
 async function resolveOrders(text, language) {
-  const local = matchShelfLocally(text, language);
+  const transcript = String(text || "").trim();
   try {
-    const ai = await correctAndMatchOrder(text, language);
-    return {
-      correctedText: ai.correctedText,
-      orders: mergeOrders(ai.orders, local),
-      source: "ai",
-    };
+    const ai = await correctAndMatchOrder(transcript, language);
+    const mentioned = keepMentionedOrders(transcript + " " + (ai.correctedText || ""), ai.orders);
+    if (mentioned.length) {
+      return {
+        correctedText: ai.correctedText,
+        orders: mentioned,
+        source: "ai",
+      };
+    }
   } catch (error) {
+    const local = matchShelfLocally(transcript, language);
     return {
-      correctedText: String(text || "").trim(),
+      correctedText: transcript,
       orders: local,
       source: "local",
       error: error && error.message ? error.message : String(error),
     };
   }
+  const local = matchShelfLocally(transcript, language);
+  return {
+    correctedText: transcript,
+    orders: local,
+    source: "local",
+  };
 }
 function shelfItem(id) {
   return catalogItemById(id);
@@ -625,6 +803,7 @@ function shelfItem(id) {
 
 
 /* js/app.js */
+
 
 
 
@@ -643,6 +822,7 @@ let clips = [];
 let recorder = createRecorder();
 let recording = false;
 let holdActive = false;
+let stopping = false;
 let busy = false;
 let selected = {};
 let page = 0;
@@ -944,9 +1124,31 @@ async function startRec() {
   }
 }
 
+async function wavFingerprint(wav) {
+  if (!wav) return "";
+  const buffer = typeof wav.arrayBuffer === "function" ? await wav.arrayBuffer() : wav;
+  const bytes = new Uint8Array(buffer);
+  let hash = bytes.length >>> 0;
+  const step = Math.max(1, Math.floor(bytes.length / 96));
+  for (let i = 0; i < bytes.length; i += step) hash = Math.imul(hash ^ bytes[i], 16777619) >>> 0;
+  if (bytes.length) hash = Math.imul(hash ^ bytes[bytes.length - 1], 16777619) >>> 0;
+  return hash.toString(16) + ":" + bytes.length;
+}
+
+function isDuplicateClip(fingerprint, transcript, ignoreLast) {
+  const last = ignoreLast ? clips[clips.length - 2] : clips[clips.length - 1];
+  if (!last) return false;
+  const recent = Date.now() - (last.addedAt || 0) < 1600;
+  if (recent && fingerprint && last.fingerprint && last.fingerprint === fingerprint) return true;
+  const spoken = String(transcript || "").trim().toLowerCase();
+  const previous = String(last.correctedText || last.text || "").trim().toLowerCase();
+  return Boolean(recent && spoken && previous && spoken === previous);
+}
+
 async function stopRec() {
   holdActive = false;
-  if (!recording) return;
+  if (!recording || stopping) return;
+  stopping = true;
   recording = false;
   $("status").textContent = "TRANSCRIBING";
   $("pttLabel").textContent = "WRITING…";
@@ -956,16 +1158,29 @@ async function stopRec() {
   $("ptt").setAttribute("aria-pressed", "false");
   try {
     const wav = await recorder.stop();
-    const clip = { wav, text: "", correctedText: "", orders: [], pending: true, error: "" };
+    const fingerprint = await wavFingerprint(wav);
+    if (isDuplicateClip(fingerprint)) {
+      setFeedback("That clip was already added.");
+      $("status").textContent = "READY";
+      return;
+    }
+    const clip = { wav, fingerprint, addedAt: Date.now(), text: "", correctedText: "", orders: [], pending: true, error: "" };
     clips.push(clip);
     $("count").textContent = String(clips.length);
     $("finishBtn").disabled = false;
     renderVoiceOrders();
     await processClip(clip);
+    if (isDuplicateClip("", clip.correctedText || clip.text, true)) {
+      clips.pop();
+      $("count").textContent = String(clips.length);
+      renderVoiceOrders();
+      setFeedback("That clip was already added.");
+    }
   } catch (error) {
     setFeedback("Audio error: " + (error && error.message ? error.message : "please try again"));
     $("status").textContent = "AUDIO ERROR";
   } finally {
+    stopping = false;
     $("pttLabel").textContent = "HOLD TO SPEAK";
     $("pttHint").textContent = "Tell Prisha what you need";
   }
@@ -1078,17 +1293,18 @@ $("finishBtn").onclick = async () => {
     for (const item of ITEMS) {
       if (!selected[item.id]) continue;
       const qty = selected[item.id];
-      basket.set(item.id, { name: item.name, emoji: item.emoji, q: qty, total: item.price * qty, details: [qty + " × " + item.unit] });
+      basket.set(item.id, { name: item.name, emoji: item.emoji, q: qty, packs: qty, total: item.price * qty, details: [qty + " × " + item.unit] });
       sum += item.price * qty;
     }
     for (const clip of clips) {
       for (const order of clip.orders || []) {
         const item = order.item;
         const qty = order.packs;
-        const previous = basket.get(item.id) || { name: item.name, emoji: item.emoji, q: 0, total: 0, details: [] };
-        previous.q += qty;
+        const previous = basket.get(item.id) || { name: item.name, emoji: item.emoji, q: 0, packs: 0, total: 0, details: [] };
+        previous.packs = (previous.packs || 0) + qty;
+        previous.q = previous.packs;
         previous.total += order.cost;
-        previous.details.push(order.label);
+        previous.details = [combinePacks(item, previous.packs).label];
         basket.set(item.id, previous);
         sum += order.cost;
       }

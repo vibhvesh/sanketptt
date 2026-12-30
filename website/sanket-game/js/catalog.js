@@ -56,7 +56,7 @@ export const ITEMS = CATEGORIES.flatMap((category) =>
 );
 
 export const SPOKEN_ALIASES = {
-  apple: ["apple", "apples", "seb", "सेब", "સફરજન"],
+  apple: ["apple", "apples", "app", "seb", "सेब", "સફરજન"],
   banana: ["banana", "bananas", "kela", "kele", "केला", "केले", "કેળાં", "કેળા", "કેળું"],
   orange: ["orange", "oranges", "santra", "संतरा", "સંતરું"],
   mango: ["mango", "mangoes", "aam", "आम", "કેરી"],

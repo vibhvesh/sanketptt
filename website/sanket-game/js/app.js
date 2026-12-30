@@ -4,6 +4,7 @@ import { createRecorder } from "./audio.js";
 import { transcribeWav } from "./transcribe.js";
 import { resolveOrders } from "./shelf-match.js";
 import { gameItemName, gameT } from "./language.js";
+import { combinePacks } from "./units.js";
 
 const $ = (id) => document.getElementById(id);
 const money = (n) => "₹" + Math.round(n).toLocaleString("en-IN");
@@ -17,6 +18,7 @@ let clips = [];
 let recorder = createRecorder();
 let recording = false;
 let holdActive = false;
+let stopping = false;
 let busy = false;
 let selected = {};
 let page = 0;
@@ -318,9 +320,31 @@ async function startRec() {
   }
 }
 
+async function wavFingerprint(wav) {
+  if (!wav) return "";
+  const buffer = typeof wav.arrayBuffer === "function" ? await wav.arrayBuffer() : wav;
+  const bytes = new Uint8Array(buffer);
+  let hash = bytes.length >>> 0;
+  const step = Math.max(1, Math.floor(bytes.length / 96));
+  for (let i = 0; i < bytes.length; i += step) hash = Math.imul(hash ^ bytes[i], 16777619) >>> 0;
+  if (bytes.length) hash = Math.imul(hash ^ bytes[bytes.length - 1], 16777619) >>> 0;
+  return hash.toString(16) + ":" + bytes.length;
+}
+
+function isDuplicateClip(fingerprint, transcript, ignoreLast) {
+  const last = ignoreLast ? clips[clips.length - 2] : clips[clips.length - 1];
+  if (!last) return false;
+  const recent = Date.now() - (last.addedAt || 0) < 1600;
+  if (recent && fingerprint && last.fingerprint && last.fingerprint === fingerprint) return true;
+  const spoken = String(transcript || "").trim().toLowerCase();
+  const previous = String(last.correctedText || last.text || "").trim().toLowerCase();
+  return Boolean(recent && spoken && previous && spoken === previous);
+}
+
 async function stopRec() {
   holdActive = false;
-  if (!recording) return;
+  if (!recording || stopping) return;
+  stopping = true;
   recording = false;
   $("status").textContent = "TRANSCRIBING";
   $("pttLabel").textContent = "WRITING…";
@@ -330,16 +354,29 @@ async function stopRec() {
   $("ptt").setAttribute("aria-pressed", "false");
   try {
     const wav = await recorder.stop();
-    const clip = { wav, text: "", correctedText: "", orders: [], pending: true, error: "" };
+    const fingerprint = await wavFingerprint(wav);
+    if (isDuplicateClip(fingerprint)) {
+      setFeedback("That clip was already added.");
+      $("status").textContent = "READY";
+      return;
+    }
+    const clip = { wav, fingerprint, addedAt: Date.now(), text: "", correctedText: "", orders: [], pending: true, error: "" };
     clips.push(clip);
     $("count").textContent = String(clips.length);
     $("finishBtn").disabled = false;
     renderVoiceOrders();
     await processClip(clip);
+    if (isDuplicateClip("", clip.correctedText || clip.text, true)) {
+      clips.pop();
+      $("count").textContent = String(clips.length);
+      renderVoiceOrders();
+      setFeedback("That clip was already added.");
+    }
   } catch (error) {
     setFeedback("Audio error: " + (error && error.message ? error.message : "please try again"));
     $("status").textContent = "AUDIO ERROR";
   } finally {
+    stopping = false;
     $("pttLabel").textContent = "HOLD TO SPEAK";
     $("pttHint").textContent = "Tell Prisha what you need";
   }
@@ -452,17 +489,18 @@ $("finishBtn").onclick = async () => {
     for (const item of ITEMS) {
       if (!selected[item.id]) continue;
       const qty = selected[item.id];
-      basket.set(item.id, { name: item.name, emoji: item.emoji, q: qty, total: item.price * qty, details: [qty + " × " + item.unit] });
+      basket.set(item.id, { name: item.name, emoji: item.emoji, q: qty, packs: qty, total: item.price * qty, details: [qty + " × " + item.unit] });
       sum += item.price * qty;
     }
     for (const clip of clips) {
       for (const order of clip.orders || []) {
         const item = order.item;
         const qty = order.packs;
-        const previous = basket.get(item.id) || { name: item.name, emoji: item.emoji, q: 0, total: 0, details: [] };
-        previous.q += qty;
+        const previous = basket.get(item.id) || { name: item.name, emoji: item.emoji, q: 0, packs: 0, total: 0, details: [] };
+        previous.packs = (previous.packs || 0) + qty;
+        previous.q = previous.packs;
         previous.total += order.cost;
-        previous.details.push(order.label);
+        previous.details = [combinePacks(item, previous.packs).label];
         basket.set(item.id, previous);
         sum += order.cost;
       }

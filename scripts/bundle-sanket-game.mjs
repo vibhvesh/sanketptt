@@ -7,6 +7,7 @@ const root = path.resolve("website/sanket-game");
 const files = [
   "js/config.js",
   "js/catalog.js",
+  "js/units.js",
   "js/language.js",
   "js/audio.js",
   "js/transcribe.js",
