@@ -44,6 +44,8 @@ jobs:
           done
           exit "$missing"
 
+      - name: Bundle Prisha Shopper modules
+        run: node scripts/bundle-sanket-game.mjs
       - name: Stage site (website at root + aakashvani/)
         run: |
           mkdir -p _site/aakashvani

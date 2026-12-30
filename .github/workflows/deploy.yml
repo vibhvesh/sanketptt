@@ -15,6 +15,8 @@ jobs:
     environment: {name: github-pages, url: "${{ steps.d.outputs.page_url }}"}
     steps:
       - uses: actions/checkout@v4
+      - name: Bundle Prisha Shopper modules
+        run: node scripts/bundle-sanket-game.mjs
       - name: Stage the public website from website/
         run: |
           mkdir _site

@@ -70,6 +70,17 @@ public class MainActivity extends Activity {
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override
+      @Override
+      public boolean onJsAlert(WebView view, String url, String message, android.webkit.JsResult result) {
+        new android.app.AlertDialog.Builder(MainActivity.this)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> result.confirm())
+            .setOnCancelListener(dialog -> result.cancel())
+            .show();
+        return true;
+      }
+
+      @Override
       public void onPermissionRequest(PermissionRequest request) {
         boolean allowedOrigin = request.getOrigin() != null && isAllowedOrigin(request.getOrigin().toString());
         boolean micGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
