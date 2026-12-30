@@ -206,6 +206,7 @@ body{min-height:100dvh;overflow-x:hidden;overflow-y:auto;padding-bottom:calc(98p
 #round .page-dot{width:7px;height:7px;min-width:7px}
 .basket-mini{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f4f8fc;border:1px solid #dce6ef;border-radius:12px;padding:7px 10px;margin:8px 0;font-size:12px;font-weight:850}
 .basket-mini button{margin:0;padding:8px 12px;font-size:12px}
+.join-error{margin:0 0 10px;color:#a33b32;font-weight:750;font-size:13px}
 .voice-feedback{margin:6px 2px 0;color:#5d7185;font-size:12px;min-height:18px;text-align:center}
 .voice-orders{display:grid;gap:8px;margin:8px 0 0}
 .voice-order{border:1px solid #d9e6dc;background:#f6fbf7;border-radius:12px;padding:8px 10px}
