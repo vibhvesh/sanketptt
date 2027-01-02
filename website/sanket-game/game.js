@@ -8,7 +8,7 @@ const TRANSCRIBE_SERVER = "https://stlu-001.sanketptt.com";
 const TRANSCRIBE_PATH = "/api/transcribe";
 const PARSE_ORDER_PATH = "/api/parse-order";
 const TRANSCRIBE_TIMEOUT_MS = 45000;
-const PARSE_TIMEOUT_MS = 20000;
+const PARSE_TIMEOUT_MS = 20000; // Must stay above nginx's 15 s proxy timeout.
 const HISTORY_KEY = "sanket_prisha_shopper_history_v1";
 function transcribeUrl(language) {
   const url = new URL(TRANSCRIBE_PATH, TRANSCRIBE_SERVER);
@@ -673,9 +673,18 @@ function normalizeTranscript(text) {
     .replace(/\b20p\b/gi, "2 pcs")
     .replace(/\b(\d+)\s*p\b/gi, "$1 pcs")
     .replace(/\b(cagey|kaygee|kejee|kagee)\b/gi, "kg")
-    .replace(/[₹,]/g, " ")
+    .replace(/(\d+(?:\.\d+)?)(kgs?|kilograms?|kg|gms?|grams?|g|ml|litres?|liters?|l)\b/gi, "$1 $2")
+    .replace(/₹/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+/** True when the utterance contains this item's name or alias as written, not a fuzzy guess. */
+function utteranceExplicitlyNamesItem(text, item) {
+  if (!item) return false;
+  const haystack = normalizeTranscript(text).toLowerCase();
+  if (!haystack) return false;
+  return aliasesFor(item).some((alias) => aliasInText(haystack, alias));
 }
 
 function parseSegment(segment, language) {
@@ -733,9 +742,52 @@ function looksLikeQuantityOnly(segment) {
   if (!text || findItem(text)) return false;
   return /\d/.test(text) || Object.keys(NUMBER_WORDS).some((word) => new RegExp("\\b" + word + "\\b", "i").test(text));
 }
+
+function findItemMentions(text) {
+  const haystack = String(text || "").toLowerCase();
+  const hits = [];
+  for (const item of ITEMS) {
+    for (const alias of aliasesFor(item)) {
+      if (!alias) continue;
+      if (/^[a-z]+$/.test(alias) && alias.length <= 4) {
+        const re = new RegExp("\\b" + alias + "\\b", "g");
+        let match;
+        while ((match = re.exec(haystack))) hits.push({ item, alias, start: match.index, end: match.index + alias.length });
+      } else {
+        let from = 0;
+        while (from < haystack.length) {
+          const start = haystack.indexOf(alias, from);
+          if (start < 0) break;
+          hits.push({ item, alias, start, end: start + alias.length });
+          from = start + alias.length;
+        }
+      }
+    }
+  }
+  hits.sort((left, right) => left.start - right.start || right.alias.length - left.alias.length);
+  const kept = [];
+  for (const hit of hits) {
+    if (kept.some((other) => hit.start < other.end && hit.end > other.start)) continue;
+    kept.push(hit);
+  }
+  return kept.sort((left, right) => left.start - right.start);
+}
+
+function splitSegmentByItems(segment) {
+  const mentions = findItemMentions(segment);
+  if (mentions.length <= 1) return [segment];
+  const parts = [];
+  for (let i = 0; i < mentions.length; i++) {
+    const start = i === 0 ? 0 : mentions[i].start;
+    const end = i + 1 < mentions.length ? mentions[i + 1].start : segment.length;
+    const piece = segment.slice(start, end).trim();
+    if (piece) parts.push(piece);
+  }
+  return parts.length ? parts : [segment];
+}
 function splitTranscript(text) {
   const parts = normalizeTranscript(text)
-    .split(/\n+|[.!?।]+|[,，]|\band\b|\bthen\b|\baur\b|\bane\b|और|तथा|फिर|અને|પછી/gi)
+    .split(/\n+|[.!?।]+|[,，]|\band\b|\bthen\b|\baur\b|\bane\b|\bphir\b|और|तथा|फिर|અને|પછી/gi)
     .map((part) => part.trim())
     .filter(Boolean);
   const merged = [];
@@ -749,7 +801,7 @@ function splitTranscript(text) {
     pending = "";
   }
   if (pending) merged.push(pending);
-  return merged;
+  return merged.flatMap(splitSegmentByItems);
 }
 
 /** Local fuzzy / alias matcher used when the AI parser is unavailable. */
@@ -765,9 +817,23 @@ function keepMentionedOrders(text, orders) {
   return (orders || []).filter((order) => utteranceMentionsItem(text, order && order.item));
 }
 
+function fillMissingNamedItems(transcript, serverOrders, language) {
+  const seen = new Set((serverOrders || []).map((order) => order.id || (order.item && order.item.id)));
+  const missing = [];
+  for (const order of matchShelfLocally(transcript, language)) {
+    const id = order.id || (order.item && order.item.id);
+    if (!id || seen.has(id)) continue;
+    if (!utteranceExplicitlyNamesItem(transcript, order.item)) continue;
+    missing.push(order);
+    seen.add(id);
+  }
+  return (serverOrders || []).concat(missing);
+}
+
 /**
- * Server parse-order results are authoritative when they contain shelf items
- * named in the utterance. Local matching is only a fallback.
+ * Server parse-order results are preferred. If the utterance clearly names
+ * shelf items the server missed, add only those explicitly named items.
+ * Local matching is the fallback when the server fails or returns nothing.
  */
 async function resolveOrders(text, language) {
   const transcript = String(text || "").trim();
@@ -777,7 +843,7 @@ async function resolveOrders(text, language) {
     if (mentioned.length) {
       return {
         correctedText: ai.correctedText,
-        orders: mentioned,
+        orders: fillMissingNamedItems(transcript, mentioned, language),
         source: "ai",
       };
     }
